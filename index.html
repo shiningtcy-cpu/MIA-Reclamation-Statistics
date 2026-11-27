@@ -126,6 +126,28 @@ main{max-width:1320px;margin:26px auto 0;padding:0 24px 70px;position:relative;z
 .rawfold table{font-size:12.3px}
 .rawfold thead th{padding:7px 8px;font-size:11.6px}
 .rawfold tbody td{padding:6px 8px}
+.rawfold .rf-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 12px 2px}
+.rawfold .rf-q{display:flex;align-items:center;gap:7px;border:1px solid var(--line);border-radius:999px;background:#fff;padding:5px 12px;flex:0 1 230px;transition:.18s}
+.rawfold .rf-q:focus-within{border-color:var(--pri);box-shadow:0 0 0 3px rgba(31,111,178,.12)}
+.rawfold .rf-ico{width:14px;color:#9fb0c2;flex:none;font-size:15px;line-height:1;text-align:center}
+.rawfold .rf-q input{border:none;outline:none;font-family:inherit;font-size:12.5px;color:var(--ink);background:none;width:100%;min-width:0}
+.rf-btn{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 11px;font-family:inherit;font-size:12px;color:var(--sub);cursor:pointer;transition:.18s}
+.rf-btn:hover{border-color:var(--pri);color:var(--pri-d)}
+.rf-btn.on{background:var(--pri);border-color:var(--pri);color:#fff}
+.rawfold .rf-count{font-size:11.5px;color:var(--sub);margin-left:auto;white-space:nowrap}
+.rawfold .rf-scroll{max-height:440px;overflow:auto;margin-top:10px;border:1px solid var(--line);border-radius:10px;background:#fff}
+.rawfold .rf-scroll .twrap{border:0;border-radius:0;margin:0;overflow:visible}
+.rawfold .rf-scroll thead th{position:sticky;top:0;z-index:2;box-shadow:0 2px 0 #cfdfee}
+.rawfold .rf-scroll thead th[data-si]{cursor:pointer;user-select:none}
+.rawfold .rf-scroll thead th[data-si]:hover{background:linear-gradient(180deg,#e1eefb,#d5e6f5)}
+.rawfold .rf-scroll thead th.sorted::after{content:" ↕";font-size:10px;opacity:.7}
+.rawfold .rf-scroll thead th.sorted.asc::after{content:" ↑";opacity:1}
+.rawfold .rf-scroll thead th.sorted.desc::after{content:" ↓";opacity:1}
+.rawfold .rf-empty{padding:26px 12px;text-align:center;color:var(--sub);font-size:12.5px}
+.rawfold tbody tr.fhide{display:none}
+.foldbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 4px}
+.foldbar .rf-btn{border-radius:8px;padding:6px 13px}
+.foldbar .fb-tip{font-size:12px;color:var(--sub);margin-left:4px}
 table{border-collapse:separate;border-spacing:0;width:100%;font-size:13px;min-width:720px}
 thead th{background:linear-gradient(180deg,#eef5fc,#e4eef8);color:var(--pri-d);font-weight:700;padding:9px 10px;text-align:center;border-bottom:2px solid #cfdfee;font-size:12.5px;white-space:nowrap}
 tbody td{padding:7.5px 10px;border-bottom:1px solid #edf1f7;text-align:center;font-variant-numeric:tabular-nums;color:#26394d}
@@ -629,11 +651,11 @@ function tbl(head,rows,o={}){
       +'<div class="fempty" style="display:none">此分類下沒有符合的檢測批次。</div>';
   }
   let h='<div class="twrap"><table style="min-width:'+(o.minW||760)+'px">'+(o.cap?'<caption>'+o.cap+'</caption>':"")+'<thead><tr>';
-  head.forEach(c=>h+='<th'+(c.l?' style="text-align:left"':"")+'>'+c.t+'</th>');
+  head.forEach((c,ci)=>h+='<th'+(c.l?' style="text-align:left"':"")+(o.sortable?' data-si="'+ci+'" title="點擊排序"':"")+'>'+c.t+'</th>');
   h+='</tr></thead><tbody>';
   rows.forEach((r,ri)=>{
     let cls=o.rowClass?o.rowClass(r,ri):"";
-    h+='<tr'+(cls?' class="'+cls+'"':"")+'>';
+    h+='<tr'+(cls?' class="'+cls+'"':"")+(o.rowIdx?' data-o="'+ri+'"':"")+'>';
     r.forEach((c,ci)=>{
       const d=head[ci]||{};let html;
       if(d.pill)html=c?stPill(c):'<span class="pill st-hold">—</span>';
@@ -671,6 +693,48 @@ document.addEventListener("click",e=>{
   const w=b.closest(".ftools");
   w.querySelectorAll(".fchips .chip").forEach(x=>x.classList.remove("on"));
   b.classList.add("on");applyFilter(w);
+});
+
+/* ---------- 完整表格：搜尋 / 備註篩選 / 排序 / 全部展開 ---------- */
+function rfApply(fold){
+  const tools=fold.querySelector(".rf-tools");if(!tools)return;
+  const q=(tools.querySelector("input").value||"").trim().toLowerCase();
+  const only=!!tools.querySelector("[data-note].on"),ni=+tools.dataset.noteI;
+  const tb=fold.querySelector("tbody");if(!tb)return;
+  let shown=0;
+  [...tb.rows].forEach(tr=>{
+    const cell=tr.cells[ni]?tr.cells[ni].textContent.trim():"";
+    const hasNote=cell&&cell!=="—";
+    const ok=(!q||tr.textContent.toLowerCase().indexOf(q)>=0)&&(!only||hasNote);
+    tr.classList.toggle("fhide",!ok);if(ok)shown++;
+  });
+  const cnt=tools.querySelector(".rf-count");
+  if(cnt)cnt.innerHTML=(shown===tb.rows.length?"共 <b>"+shown+"</b> 行":"顯示 <b>"+shown+"</b> / "+tb.rows.length+" 行");
+  const em=fold.querySelector(".rf-empty");if(em)em.style.display=shown?"none":"";
+}
+document.addEventListener("input",e=>{
+  if(e.target.matches(".rf-tools input"))rfApply(e.target.closest(".rawfold"));
+});
+document.addEventListener("click",e=>{
+  const nb=e.target.closest(".rf-tools [data-note]");
+  if(nb){nb.classList.toggle("on");rfApply(nb.closest(".rawfold"));return;}
+  const rb=e.target.closest(".rf-tools [data-reset]");
+  if(rb){const f=rb.closest(".rawfold"),i=f.querySelector("input");if(i)i.value="";
+    f.querySelectorAll(".rf-tools [data-note]").forEach(x=>x.classList.remove("on"));rfApply(f);return;}
+  const th=e.target.closest(".rawfold th[data-si]");
+  if(th){const f=th.closest(".rawfold"),tb=f.querySelector("tbody"),ci=+th.dataset.si;
+    const dir=th.classList.contains("asc")?-1:(th.classList.contains("desc")?0:1);
+    th.parentElement.querySelectorAll("th").forEach(x=>x.classList.remove("sorted","asc","desc"));
+    if(dir)th.classList.add("sorted",dir===1?"asc":"desc");
+    [...tb.rows].sort((a,b)=>{
+      const av=a.cells[ci]?a.cells[ci].textContent.trim():"",bv=b.cells[ci]?b.cells[ci].textContent.trim():"";
+      const an=Number(av.replace(/[,%]/g,"")),bn=Number(bv.replace(/[,%]/g,""));
+      let r=(av&&bv&&!isNaN(an)&&!isNaN(bn))?an-bn:av.localeCompare(bv,"zh-Hans-CN");
+      return dir*r||(+a.dataset.o-+b.dataset.o);
+    }).forEach(tr=>tb.appendChild(tr));
+    return;}
+  const fa=e.target.closest("[data-foldall]");
+  if(fa){const scope=fa.closest(".page")||document;scope.querySelectorAll(".rawfold").forEach(d=>d.open=fa.dataset.foldall==="open");}
 });
 
 /* ---------- SVG 圖表 ---------- */
@@ -930,45 +994,50 @@ const H3032=[{t:"批次範圍",l:1},{t:"數量（萬 m³）",num:1},{t:"送檢�
 const H304=[{t:"批次",l:1},{t:"流程狀態",pill:1,l:1},{t:"施工總數量",num:1},{t:"取芯驗收時間",l:1},{t:"檢測數量",num:1},{t:"初步結果",res:1},{t:"復檢狀態",res:1},{t:"應用區域"},{t:"最終結果",res:1},{t:"分判公司"},{t:"監理復核"},{t:"PM 確認"}];
 const H305=[{t:"批次",l:1},{t:"品牌"},{t:"流程狀態",pill:1,l:1},{t:"數量",num:1},{t:"送檢時間"},{t:"檢測數量",num:1},{t:"初步結果",res:1},{t:"未通過指標",l:1},{t:"復檢狀態",res:1},{t:"應用區域",l:1},{t:"最終報告",res:1},{t:"監理復核"},{t:"PM 確認"}];
 
-let tb="";
+let tb='<div class="foldbar"><button type="button" class="rf-btn" data-foldall="open">展開全部表格</button>'
+ +'<button type="button" class="rf-btn" data-foldall="close">收合全部表格</button>'
+ +'<span class="fb-tip">各類檢測：上方為整體數據可視化，下方為可搜尋／排序／篩選的完整批次明細。</span></div>';
 tb+='<div class="card anchor" id="t301"><h2><span class="dot"></span>排水板 · 來料檢測<span class="tail">累計 '+T301.cum+' 萬米 · '+T301.rows.length+' 批次</span></h2>'
  +'<div class="desc">同批次生產每 20 萬延米抽樣一次；第 23~25 批抽檢雙倍。品牌：中聯。</div>'
  +'<div class="grid g2"><div><div class="desc" style="margin:2px 0 0">批次流轉狀態</div><div id="d301"></div></div>'
  +'<div><div class="desc" style="margin:2px 0 0">各批次到貨量（萬米）</div><div class="cbox" id="b301" style="margin-top:0"></div></div></div>'
- +tbl(H301,T301.rows,{minW:1260,fid:"f301",filter:4,rowClass:r=>r[4]==="不合格"?"hl-warn":""})
- +'<div class="foot">'+esc(T301.note)+'</div></div>';
+ +infoFold("foldT301","排水板 · 來料檢測批次明細",H301,T301.rows,{minW:1260,fid:"f301",filter:4,rowClass:r=>r[4]==="不合格"?"hl-warn":""})
+ +'</div>';
 tb+='<div class="card anchor" id="t3021"><h2><span class="dot"></span>海砂 · 砂源檢測<span class="tail">'+TAIL.t3021+'</span></h2>'
  +'<div class="desc">砂源地砂質檢測：同一砂源按 10,000 m³ 取 1 個試樣；全部符合調整指標。</div>'
- +tbl(H3021,T3021,{minW:1080,fid:"f3021",filter:4})+'</div>';
+ +'<div class="desc" style="margin:10px 0 0">各砂源地送檢批次數</div><div id="h3021"></div>'
+ +infoFold("foldT3021","海砂 · 砂源檢測批次明細",H3021,T3021,{minW:1080,fid:"f3021",filter:4})
+ +'</div>';
 tb+='<div class="card anchor" id="t302"><h2><span class="dot"></span>海砂 · 來料檢測<span class="tail">累計 '+T302.cum+' m³ · '+T302.rows.length+' 批次</span></h2>'
  +'<div class="desc">進場砂質檢測：取樣不少於 30kg，每 5,000 m³ 測試 1 次，合格率不小於 95%。</div>'
  +'<div class="grid g2"><div><div class="desc" style="margin:2px 0 0">各批次進場量（m³）</div><div class="cbox" id="b302" style="margin-top:0"></div></div>'
  +'<div><div class="desc" style="margin:2px 0 0">砂源地批次分佈</div><div id="d302"></div></div></div>'
- +tbl(H302,T302.rows,{minW:1180,fid:"f302",filter:4})
- +'<div class="foot">'+esc(T302.note)+'</div></div>';
+ +infoFold("foldT302","海砂 · 來料檢測批次明細",H302,T302.rows,{minW:1180,fid:"f302",filter:4})
+ +'</div>';
 tb+='<div class="card anchor" id="t3031"><h2><span class="dot"></span>機制砂 · 砂源檢測<span class="tail">'+T3031.length+' 個砂源地 · '+T3031_STAT.n+' 批次</span></h2>'
  +'<div class="desc">點擊砂源地按鈕切換查看該砂源批次明細；含泥量初檢不合格比例 '+T3031_STAT.bad+'。</div>'
  +'<div class="split"><div><div class="desc" style="margin:2px 0 0">各砂源地批次數</div><div id="h3031"></div></div>'
  +'<div><div class="desc" style="margin:2px 0 0">批次結果構成</div><div id="d3031"></div></div></div>'
- +'<div id="srcSel" style="margin-top:14px;display:flex;flex-wrap:wrap;gap:8px"></div><div id="srcTbl"></div>'
- +'<div class="foot">新會泰盛 #1 判定不合格並拒收該類別機制砂；肇慶星源 #10~#13 部分指標未通過、進行復檢；清遠持恆 #24、#25 復檢結果通過。</div></div>';
+ +'<div id="srcSel" style="margin-top:14px;display:flex;flex-wrap:wrap;gap:8px"></div>'
+ +foldShell("foldT3031","機制砂 · 砂源檢測批次明細",T3031.reduce((a,g)=>a+g.rows.length,0),'<div id="srcTbl"></div>')
+ +'</div>';
 tb+='<div class="card anchor" id="t3032"><h2><span class="dot"></span>機制砂 · 來料檢測<span class="tail">'+T3032.length+' 個批次組 · '+T3032_STAT.sum+' 萬 m³</span></h2>'
  +'<div class="desc">按進場批次範圍彙總（每 5,000 m³ 抽檢 1 次）；底色標記為曾出現指標未合格的批次組。</div>'
  +'<div class="grid g2" style="margin-top:4px">'
  +'<div><div class="desc" style="margin:2px 0 0">各批次組進場量（萬 m³）</div><div class="cbox" id="b3032" style="margin-top:0"></div></div>'
  +'<div><div class="desc" style="margin:2px 0 0">初檢結果統計</div><div id="d3032"></div></div></div>'
- +tbl(H3032,T3032,{minW:1240,fid:"f3032",filter:4,rowClass:r=>/不合格/.test(r[4])?"hl-warn":""})
- +'<div class="foot">累計抽檢 '+T3032_STAT.n+' 個樣品：含泥量不合格 '+T3032_STAT.badClay+' 個（'+T3032_STAT.badClayPct+'）、最大粒徑不合格 '+T3032_STAT.badSize+' 個（'+T3032_STAT.badSizePct+'。 '+esc(NOTES.t3032)+'</div></div>';
+ +infoFold("foldT3032","機制砂 · 來料檢測批次明細",H3032,T3032,{minW:1240,fid:"f3032",filter:4,rowClass:r=>/不合格/.test(r[4])?"hl-warn":""})
+ +'</div>';
 tb+='<div class="card anchor" id="t304"><h2><span class="dot"></span>水泥攪拌樁 · 現場檢測<span class="tail">'+T304.length+' 批次 · '+nf(T304.reduce((a,r)=>a+num(r[2]),0))+' 根</span></h2>'
  +'<div class="desc">鑽孔取芯檢查成樁效果及芯樣 UCS 強度，檢驗數量不少於施工總樁數 1.0%。</div>'
  +'<div class="split"><div><div class="desc" style="margin:2px 0 0">各批次施工總數量（根）</div><div id="h304"></div></div>'
  +'<div><div class="desc" style="margin:2px 0 0">取芯完成進度</div><div id="h304b"></div></div></div>'
- +tbl(H304,T304,{minW:1180,fid:"f304",filter:5})+'</div>';
+ +infoFold("foldT304","水泥攪拌樁 · 現場檢測批次明細",H304,T304,{minW:1180,fid:"f304",filter:5})+'</div>';
 tb+='<div class="card anchor" id="t305"><h2><span class="dot"></span>土工布 · 來料檢測<span class="tail">累計 '+T305.cum+' 萬 m² · '+T305.rows.length+' 批次</span></h2>'
  +'<div class="desc">品牌：儀征榮川。230g/m² 防老化丙綸編織布；#9 批次 98.2 萬 m² 分兩部分抽檢（#172~#221 / #222~#271，各 50 個樣）。</div>'
  +'<div class="split"><div><div class="desc" style="margin:2px 0 0">各批次數量（萬 m²）</div><div id="h305"></div></div>'
  +'<div><div class="desc" style="margin:2px 0 0">批次結果</div><div id="d305"></div></div></div>'
- +tbl(H305,T305.rows,{minW:1240,fid:"f305",filter:6})+'</div>';
+ +infoFold("foldT305","土工布 · 來料檢測批次明細",H305,T305.rows,{minW:1240,fid:"f305",filter:6})+'</div>';
 tb+='<div class="card anchor" id="t306"><h2><span class="dot"></span>惰性物料 · 來源地 / 來料檢測</h2>'
  +'<div class="grid g2" style="margin-top:6px">'
  +'<div class="note g" style="margin:0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 8v5M12 16h.01"/><circle cx="12" cy="12" r="9"/></svg><div><b>來源地檢測</b><br>來源地：環保局堆填區　累計總數量 0 m³<br>流程狀態：未開始　監理復核：待復核　PM 確認：未確認</div></div>'
@@ -978,14 +1047,16 @@ $("#testBody").innerHTML=tb;
 
 donut($("#d301"),D301.segs,D301.tot,"批次列");
 barChart($("#b301"),T301.rows.map(r=>[r[0],Number(r[2])||0]),{H:250,W:520,unit:" 萬米",id:"b301",c1:C.pri,c2:"#6fb0dd"});
+const SSRC={};T3021.forEach(r=>{const k=r[1]||"—";SSRC[k]=(SSRC[k]||0)+1;});
+hbars($("#h3021"),Object.keys(SSRC).map(k=>[k,SSRC[k],C.teal]),{unit:" 批"});
 donut($("#d302"),D302.segs,D302.tot,"批次");
 barChart($("#b302"),T302.rows.map(r=>[r[0],Number(String(r[2]).replace(/,/g,""))||0]),{H:250,W:520,unit:" m³",id:"b302",c1:C.teal,c2:"#5ec2b8"});
 hbars($("#h3031"),T3031.map((g,i)=>[g.src,g.rows.length,PAL[i%PAL.length]]));
 donut($("#d3031"),D3031.segs,D3031.tot,"批次");
 (function(){
   $("#srcSel").innerHTML=T3031.map((g,i)=>'<button class="chip'+(i?"":" on")+'" data-src="'+i+'">'+esc(g.src)+'（'+g.rows.length+' 批）</button>').join("");
-  const show=i=>{const g=T3031[i];$("#srcTbl").innerHTML=tbl(H3031,g.rows,{cap:g.src+" · 批次明細",minW:880,fid:"f3031",filter:3,
-    rowClass:r=>/不合格/.test(r[3])?"hl-bad":/未通過|復檢/.test(r[2])?"hl-warn":""});
+  const show=i=>{const g=T3031[i];$("#srcTbl").innerHTML=foldBody(g.src+" · 批次明細",H3031,g.rows,{minW:880,fid:"f3031",filter:3,
+    rowClass:r=>/不合格/.test(r[3])?"hl-bad":/未通過|復檢/.test(r[2])?"hl-warn":""},"搜尋批次／結果");
     const w=$("#srcTbl .ftools");if(w)applyFilter(w);};
   show(0);
   $("#srcSel").addEventListener("click",e=>{const b=e.target.closest("[data-src]");if(!b)return;
@@ -1000,12 +1071,32 @@ hbars($("#h305"),T305.rows.map(r=>[r[0].replace(/（.*/,""),Number(r[3])||0,C.co
 donut($("#d305"),D305.segs,D305.tot,"批次");
 
 /* ---------- 原始表格（收合式）：數據由 BLOCK:RAW / Excel 提供 ---------- */
-function rawFold(id,title,head,rows,minW,note){
+function foldBody(title,head,rows,o={},ph){
+  const ni=(o.noteI!=null?o.noteI:head.length-1);
+  const nc=o.noteBtn?rows.filter(r=>String(r[ni]==null?"":r[ni]).trim()).length:0;
+  const tools='<div class="rf-tools" data-note-i="'+ni+'">'
+    +'<label class="rf-q"><span class="rf-ico">⌕</span>'
+    +'<input type="search" placeholder="'+(ph||"搜尋日期／數值／備註")+'" aria-label="搜尋表格內容"></label>'
+    +(nc?'<button type="button" class="rf-btn" data-note>僅看有備註 ('+nc+')</button>':'')
+    +'<button type="button" class="rf-btn" data-reset>重置</button>'
+    +'<span class="rf-count">共 <b>'+rows.length+'</b> 行</span></div>';
+  const opt={};for(const k in o)if(k!=="noteBtn"&&k!=="ph"&&k!=="noteI")opt[k]=o[k];
+  opt.cap=title;opt.sortable=true;opt.rowIdx=true;
+  return tools+'<div class="rf-scroll">'+tbl(head,rows,opt)
+    +'</div><div class="rf-empty" style="display:none">沒有符合的資料列</div>';
+}
+function foldShell(id,title,rows,body){
   return '<details class="rawfold" id="'+id+'"><summary><span>'+esc(title)
     +'</span><span class="rf-n">'+rows.length+' 行 · 點擊展開</span>'
     +'<svg class="rf-ar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>'
-    +'</summary><div class="rf-body">'+tbl(head,rows,{minW:minW,cap:title})
-    +(note?'<div class="foot">'+esc(note)+'</div>':'')+'</div></details>';
+    +'</summary><div class="rf-body">'+body+'</div></details>';
+}
+function rawFold(id,title,head,rows,minW,note){
+  return foldShell(id,title,rows,foldBody(title,head,rows,{minW:minW,noteBtn:true},"搜尋日期／數值／備註")
+    +(note?'<div class="foot">'+esc(note)+'</div>':''));
+}
+function infoFold(id,title,head,rows,o){
+  return foldShell(id,title,rows,foldBody(title,head,rows,o||{},o&&o.ph||"搜尋批次／結果／數值"));
 }
 function nc(label){return {t:label,num:1};}
 const N_PB=["南堤堰亞明","南堤堰萬為","北堤堰亞明","北堤堰萬為","D1 亞明","D1 萬為","D2 亞明","D2 萬為","D3a 亞明","D3a 萬為","D3b 亞明","D3b 萬為","D4a 亞明","D4a 萬為","當天亞明","當天萬為","分區合計"];
@@ -1020,26 +1111,20 @@ const RH_IN=[{t:"日期",l:1},nc("10m³ 車數"),nc("20m³ 車數"),nc("跨路�
 /* ============================================================ 頁 4 */
 $("#chipWork").innerHTML=[["w401","排水板"],["w4012","排水板驗收"],["w402","海砂"],["w403","機制砂"],["w404","水泥攪拌樁"],["w405","惰性物料"]]
  .map(x=>'<button class="chip" data-go="'+x[0]+'">'+x[1]+'</button>').join("");
-let wb="";
+let wb='<div class="foldbar"><button type="button" class="rf-btn" data-foldall="open">展開全部表格</button>'
+ +'<button type="button" class="rf-btn" data-foldall="close">收合全部表格</button>'
+ +'<span class="fb-tip">六項作業：上方為整體數據可視化，下方為可搜尋／排序的完整明細表。</span></div>';
 wb+='<div class="card anchor" id="w401"><h2><span class="dot"></span>排水板作業<span class="tail">累計 '+nf(PB_TOT)+' 根 · 日報至 '+TAIL.pb+'</span></h2>'
  +'<div class="desc">各分區完成根數（根），分判：亞明、萬為。</div>'
  +'<div class="grid g2"><div><div class="desc" style="margin:2px 0 0">分區累計構成（根）</div><div id="dw401"></div></div>'
  +'<div><div class="desc" style="margin:2px 0 0">階段完成量（根）</div><div id="hw401"></div></div></div>'
  +'<div class="desc" style="margin:16px 0 0">每日完成根數走勢（'+PB_D[0][0]+' ~ '+PB_D[PB_D.length-1][0]+'）</div><div class="cbox" id="bw401"></div>'
- +tbl([{t:"階段 / 分區",l:1},{t:"完成根數（根）",num:1},{t:"說明",l:1}],
-   [...PB_M.map(r=>[r[0],nf(r[1]),"報表月度 / 階段行"]),
-    ...PB_SUB.map(z=>[z[0],nf(z[1]+z[2]),"亞明 "+nf(z[1])+" · 萬為 "+nf(z[2])]),
-    ["累計",nf(PB_TOT),"分區合計"]],
-   {cap:"月度 / 分區彙總",minW:620,rowClass:r=>r[0]==="累計"?"sum":""})
  +rawFold("rawPB","表 4-01-01 排水板作業 · 每日明細",RH_PB,RAW_PB,1780,"")
  +'</div>';
 wb+='<div class="card anchor" id="w4012"><h2><span class="dot"></span>排水板現場驗收<span class="tail">按驗收根數 10% 抽檢</span></h2>'
- +'<div class="desc">驗收與抽檢根數（根）。</div>'
- +tbl([{t:"日期",l:1},{t:"驗收根數",num:1},{t:"抽檢根數",num:1},{t:"抽檢率",num:1},{t:"結果",res:1},{t:"復檢狀態",res:1},{t:"備註",l:1}],
-   PB_ACC.map(r=>r[0]==="累計"
-     ?["累計 · "+r[1],nf(r[2]),nf(r[3]),"","","","後續日期仍在等待承建商提交的驗收記錄"]
-     :[r[0]+"（"+r[1]+"）",nf(r[2]),nf(r[3]),(r[2]?Math.round(r[3]/r[2]*100)+"%":"—"),"合格","無需復檢","尚有驗收記錄承建商仍在整理中"]),
-   {minW:820,rowClass:r=>r[0].indexOf("累計")>=0?"sum":""})
+ +'<div class="desc">驗收與抽檢根數（根），按驗收根數 10% 抽檢。</div>'
+ +'<div class="grid g2"><div><div class="desc" style="margin:2px 0 0">各分區驗收根數（根）</div><div id="hw4012a"></div></div>'
+ +'<div><div class="desc" style="margin:2px 0 0">各分區抽檢根數（根）</div><div id="hw4012b"></div></div></div>'
  +rawFold("rawPBA","表 4-01-02 排水板現場驗收 · 明細",RH_AC,RAW_PBA,1200,"")
  +'</div>';
 wb+='<div class="card anchor" id="w402"><h2><span class="dot"></span>海砂作業<span class="tail">估算累計 '+nf(SS_TOT)+' m³ · 日報至 '+TAIL.ss+'</span></h2>'
@@ -1047,41 +1132,35 @@ wb+='<div class="card anchor" id="w402"><h2><span class="dot"></span>海砂作�
  +'<div class="grid g2"><div><div class="desc" style="margin:2px 0 0">累計基準（m³）</div><div id="hw402"></div></div>'
  +'<div><div class="desc" style="margin:2px 0 0">估算累計分區構成（m³）</div><div id="dw402"></div></div></div>'
  +'<div class="desc" style="margin:16px 0 0">每日吹填量（'+SS_D[0][0]+' ~ '+SS_D[SS_D.length-1][0]+'，m³）</div><div class="cbox" id="bw402"></div>'
- +tbl((function(){var Z=["D1","D2","D3a","D3b","D4a","D4b","C1","C2"];return [{t:"基準",l:1}].concat(Z.map(function(z){return {t:z,num:1}})).concat([{t:"合計（m³）",num:1}])})(),
-   SS_BLK.map(r=>[r[0]].concat(r.slice(1).map(v=>v?nf(v):"—")).concat([nf(r.slice(1).reduce((a,b)=>a+(b||0),0))])),{cap:"累計基準彙總",minW:1080,rowClass:(r,i)=>i===SS_BLK.length-1?"sum":""})
  +rawFold("rawSS","表 4-02 海砂作業 · 每日明細",RH_SS,RAW_SS,1120,"")
- +'<div class="foot">'+esc(NOTES.w402)+'</div></div>';
+ +'</div>';
 wb+='<div class="card anchor" id="w403"><h2><span class="dot"></span>機制砂作業<span class="tail">估算累計 '+nf(MS_TOT)+' m³ · 日報至 '+TAIL.ms+'</span></h2>'
  +'<div class="desc">各分區吹填機制砂數量（m³），含 C1／C2 區。</div>'
  +'<div class="grid g2"><div><div class="desc" style="margin:2px 0 0">累計基準（m³）</div><div id="hw403"></div></div>'
  +'<div><div class="desc" style="margin:2px 0 0">估算累計分區構成（m³）</div><div id="dw403"></div></div></div>'
  +'<div class="desc" style="margin:16px 0 0">每日吹填量（'+MS_D[0][0]+' ~ '+MS_D[MS_D.length-1][0]+'，m³）</div><div class="cbox" id="bw403"></div>'
- +tbl((function(){var Z=["D1","D2","D3a","D3b","D4a","D4b","C1","C2"];return [{t:"基準",l:1}].concat(Z.map(function(z){return {t:z,num:1}})).concat([{t:"合計（m³）",num:1}])})(),
-   MS_BLK.map(r=>[r[0]].concat(r.slice(1).map(v=>v?nf(v):"—")).concat([nf(r.slice(1).reduce((a,b)=>a+(b||0),0))])),{cap:"累計基準彙總",minW:1080,rowClass:(r,i)=>i===MS_BLK.length-1?"sum":""})
  +rawFold("rawMS","表 4-03 機制砂作業 · 每日明細",RH_SS,RAW_MS,1120,"")
- +'<div class="foot">'+esc(NOTES.w403)+'</div></div>';
+ +'</div>';
 wb+='<div class="card anchor" id="w404"><h2><span class="dot"></span>水泥攪拌樁作業<span class="tail">總量 '+MP_TOTAL+' 組 · 日報至 '+TAIL.mp+'</span></h2>'
  +'<div class="desc">完成根數（組），按分判亞明、廣東基礎、中岩分列；本月合計 '+nf(MP_D_TOT)+' 組。</div>'
  +'<div class="grid g2"><div><div class="desc" style="margin:2px 0 0">月度完成量（組）</div><div class="cbox" id="mw404" style="margin-top:0"></div></div>'
  +'<div><div class="desc" style="margin:2px 0 0">每日完成（組，9/1 起）</div><div class="cbox" id="bw404" style="margin-top:0"></div></div></div>'
- +tbl([{t:"日期"},{t:"D3a · 亞明",num:1},{t:"D3a · 廣東基礎",num:1},{t:"D3a · 中岩",num:1},{t:"日合計（組）",num:1}],
-   MP_DET.map(r=>[r[0],r[1],r[2],r[3],nf(num(r[1])+num(r[2])+num(r[3]))]),
-   {cap:"9 月日報",minW:640,rowClass:r=>r[0]===MP_HL?"hl-warn":""})
  +rawFold("rawMP","表 4-04 水泥攪拌樁作業 · 明細",RH_MP,RAW_MP,1040,"")
- +'<div class="foot">'+esc(NOTES.w404)+'</div></div>';
+ +'</div>';
 wb+='<div class="card anchor" id="w405"><h2><span class="dot"></span>惰性物料轉運<span class="tail">累計 '+nf(IN_TOT)+' m³ · 日報至 '+TAIL.inert+'</span></h2>'
  +'<div class="desc">按 10 m³ / 20 m³ 運輸車統計之當天運輸方量（m³）。</div>'
- +'<div class="cbox" id="bw405"></div>'
- +tbl([{t:"日期"},{t:"10 m³ 車數",num:1},{t:"20 m³ 車數",num:1},{t:"跨路段皮帶機",num:1},{t:"當天運輸方量（m³）",num:1},{t:"備註",l:1}],
-   IN_D.map(r=>[r[0],r[1],r[2],nf(r[4]),nf(r[3]),(r[5]||"—")]).concat([["累計","","","",nf(IN_TOT),"累計運輸方量"]]),
-   {cap:"惰性物料轉運日報",minW:660,rowClass:r=>r[0].indexOf("累計")>=0?"sum":(r[5]&&r[5]!=="—"?"hl-bad":"")})
+ +'<div class="desc" style="margin:10px 0 0">各月運輸方量（m³）</div><div id="hw405m"></div>'
+ +'<div class="desc" style="margin:16px 0 0">每日運輸方量（'+IN_D[0][0]+' ~ '+IN_D[IN_D.length-1][0]+'，m³）</div><div class="cbox" id="bw405"></div>'
  +rawFold("rawIN","表 4-05 惰性物料轉運 · 明細",RH_IN,RAW_IN,900,"")
- +'<div class="foot">'+esc(NOTES.w405)+'</div></div>';
+ +'</div>';
 $("#workBody").innerHTML=wb;
 
 donut($("#dw401"),PB_ZONE.map((z,i)=>({l:z[0],v:z[1],c:PAL[i%PAL.length]})),nf(PB_TOT),"根");
 hbars($("#hw401"),PB_M.map((r,i)=>[r[0],r[1],PAL[i%PAL.length]]),{unit:" 根"});
 areaChart($("#bw401"),PB_D,{H:280,unit:" 根",id:"bw401",c1:C.pri});
+const ACC_SUM=PB_ACC.filter(r=>r[0]==="累計"&&r[1]);
+hbars($("#hw4012a"),ACC_SUM.map(r=>[r[1],r[2],C.pri]),{unit:" 根"});
+hbars($("#hw4012b"),ACC_SUM.map(r=>[r[1],r[3],C.teal]),{unit:" 根"});
 hbars($("#hw402"),SS_BLK.map(r=>[r[0].replace(/（.*?）/g,""),r.slice(1).reduce((a,b)=>a+(b||0),0),C.teal]),{unit:" m³"});
 donut($("#dw402"),SS_EST.map((z,i)=>({l:z[0],v:z[1],c:PAL[i%PAL.length]})),nf(SS_TOT),"m³");
 barChart($("#bw402"),SS_D,{H:250,unit:" m³",id:"bw402",c1:C.teal,c2:"#5ec2b8"});
@@ -1091,6 +1170,9 @@ barChart($("#bw403"),MS_D,{H:280,unit:" m³",id:"bw403",c1:C.cond,c2:"#a99ae8"})
 barChart($("#mw404"),MP_M,{H:240,W:520,unit:" 組",id:"mw404",c1:C.cond,c2:"#a99ae8"});
 barChart($("#bw404"),MP_D,{H:240,W:520,unit:" 組",id:"bw404",c1:C.pink,c2:"#e58bb4"});
 barChart($("#bw405"),IN_D.map(r=>[r[0],r[3]]),{H:250,unit:" m³",id:"bw405",c1:C.pink,c2:"#e58bb4",colorFn:(d,i)=>(IN_D[i][5]&&IN_D[i][5]!=="—")?C.hold:'url(#gbw405)'});
+const IN_MONTH={};
+IN_D.forEach(r=>{const m=String(r[0]).split("/")[0];IN_MONTH[m]=(IN_MONTH[m]||0)+num(r[3]);});
+hbars($("#hw405m"),Object.keys(IN_MONTH).sort((a,b)=>+a-+b).map(m=>[m+" 月",IN_MONTH[m],C.pink]),{unit:" m³"});
 
 /* ============================================================ 互動 */
 $$(".tab").forEach(t=>t.addEventListener("click",()=>{
