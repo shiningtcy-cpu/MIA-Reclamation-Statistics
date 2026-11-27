@@ -1,0 +1,1125 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>檢測結果和施工屬性統計</title>
+<style>
+:root{
+  --bg:#f1f5fa; --card:#ffffff; --ink:#1a2a3b; --sub:#63768a; --line:#e3eaf3;
+  --pri:#1f6fb2; --pri-d:#0f3f70; --pri-l:#e9f2fb;
+  --ok:#1f9d6d; --ok-l:#e3f6ee;
+  --warn:#dd9524; --warn-l:#fdf4e5;
+  --bad:#d0504b; --bad-l:#fdeceb;
+  --cond:#7a63d8; --cond-l:#efecfd;
+  --teal:#0e9c92; --teal-l:#e0f6f4;
+  --hold:#8494a6; --hold-l:#eef2f7;
+  --pink:#d1568f;
+  --r:16px; --sh:0 1px 2px rgba(16,42,67,.05),0 8px 24px rgba(16,42,67,.06);
+  --sh2:0 2px 6px rgba(16,42,67,.07),0 14px 34px rgba(16,42,67,.11);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:"Microsoft JhengHei","PingFang TC","Noto Sans TC","Helvetica Neue",sans-serif;background:var(--bg);color:var(--ink);font-size:14.5px;line-height:1.6;-webkit-font-smoothing:antialiased}
+::selection{background:#cfe4f7}
+
+.hero{position:relative;overflow:hidden;background:linear-gradient(125deg,#0c2f50 0%,#145081 40%,#1f6fb2 76%,#2e93c4 100%);color:#fff;padding:30px 34px 56px}
+.hero:before{content:"";position:absolute;inset:0;background:
+ radial-gradient(900px 380px at 90% -14%,rgba(120,220,232,.28),transparent 62%),
+ radial-gradient(680px 320px at 4% 120%,rgba(56,140,200,.32),transparent 60%);pointer-events:none}
+.hero:after{content:"";position:absolute;right:-100px;bottom:-130px;width:430px;height:430px;border-radius:50%;border:1px solid rgba(255,255,255,.12);box-shadow:inset 0 0 0 42px rgba(255,255,255,.045)}
+.hero .in{position:relative;max-width:1320px;margin:0 auto}
+.hero h1{font-size:26px;font-weight:700;letter-spacing:.6px;max-width:calc(100% - 160px)}
+.hero .sub{opacity:.86;margin-top:7px;font-size:13.5px;max-width:820px}
+.hero .meta{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.hero .meta span{background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.24);border-radius:999px;padding:6px 15px;font-size:12.5px}
+.hero .meta b{font-weight:700}
+.hero .upd{position:absolute;right:0;top:0;text-align:right;background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.22);border-radius:14px;padding:9px 16px}
+.hero .upd .k{font-size:11px;opacity:.78;letter-spacing:2.4px}
+.hero .upd .v{font-size:19px;font-weight:700;letter-spacing:.5px;line-height:1.25}
+
+.tabs{position:sticky;top:0;z-index:60;background:rgba(255,255,255,.95);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);box-shadow:0 3px 14px rgba(16,42,67,.06)}
+.tabs .in{max-width:1320px;margin:0 auto;display:flex;gap:4px;padding:0 24px;overflow-x:auto;scrollbar-width:none}
+.tabs .in::-webkit-scrollbar{display:none}
+.tab{appearance:none;border:none;background:none;cursor:pointer;font-family:inherit;font-size:14.5px;padding:15px 18px 13px;color:var(--sub);border-bottom:3px solid transparent;white-space:nowrap;transition:.2s;display:flex;align-items:center;gap:8px}
+.tab .ti{width:26px;height:26px;border-radius:8px;display:flex;align-items:center;justify-content:center;background:var(--hold-l);transition:.2s;flex:none}
+.tab .ti svg{width:15px;height:15px}
+.tab:hover{color:var(--pri)}
+.tab:hover .ti{background:var(--pri-l)}
+.tab.on{color:var(--pri);font-weight:700;border-bottom-color:var(--pri)}
+.tab.on .ti{background:linear-gradient(135deg,var(--pri),#48a0d4);color:#fff}
+
+main{max-width:1320px;margin:26px auto 0;padding:0 24px 70px;position:relative;z-index:2}
+.page{display:none}
+.page.on{display:block;animation:fi .34s cubic-bezier(.2,.7,.3,1)}
+@keyframes fi{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh);padding:20px 22px;margin-top:18px;overflow:hidden}
+.card>h2{font-size:16.5px;display:flex;align-items:center;gap:10px;margin-bottom:3px;letter-spacing:.2px}
+.card>h2 .dot{width:10px;height:10px;border-radius:50%;background:linear-gradient(135deg,var(--pri),#4fa3d6);flex:none;box-shadow:0 0 0 4px var(--pri-l)}
+.card>h2 .tail{margin-left:auto;font-size:12px;font-weight:400;color:var(--sub);padding-left:10px;white-space:nowrap}
+.desc{color:var(--sub);font-size:13px;margin-bottom:12px}
+.grid{display:grid;gap:16px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(430px,1fr))}
+.mt0{margin-top:0}
+.sec{margin:28px 4px 0;font-size:12.5px;color:var(--sub);font-weight:700;letter-spacing:2.5px}
+
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:16px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh);padding:16px 18px 14px;position:relative;overflow:hidden;transition:.22s}
+.kpi:hover{transform:translateY(-3px);box-shadow:var(--sh2)}
+.kpi .bar-top{position:absolute;left:0;top:0;right:0;height:3px}
+.kpi .hd{display:flex;align-items:flex-start;gap:10px}
+.kpi .ic{width:38px;height:38px;border-radius:11px;display:flex;align-items:center;justify-content:center;flex:none;box-shadow:0 4px 10px rgba(16,42,67,.10)}
+.kpi .ic svg{width:20px;height:20px}
+.kpi .tt{min-width:0;flex:1}
+.kpi .t{font-size:12.5px;color:var(--sub);line-height:1.35;word-break:break-word}
+.kpi .v{font-size:26px;font-weight:700;margin:6px 0 1px;letter-spacing:-.4px;font-variant-numeric:tabular-nums;line-height:1.15}
+.kpi .v small{font-size:13px;font-weight:600;margin-left:4px;color:var(--sub)}
+.kpi .n{font-size:12px;color:var(--sub);line-height:1.45}
+.kpi .track{height:6px;border-radius:99px;background:var(--hold-l);margin-top:11px;overflow:hidden}
+.kpi .track i{display:block;height:100%;border-radius:99px}
+
+.ld{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:14px;margin-top:4px}
+.ldc{border:1px solid var(--line);border-radius:14px;padding:14px 16px 34px;background:linear-gradient(180deg,#fff,#f8fbfe);position:relative;overflow:hidden;transition:.2s}
+.ldc:hover{box-shadow:var(--sh2);transform:translateY(-2px)}
+.ldc .d{font-size:11.5px;color:var(--sub);letter-spacing:.5px}
+.ldc .l{font-size:13.5px;font-weight:600;margin-top:2px}
+.ldc .v{font-size:24px;font-weight:700;font-variant-numeric:tabular-nums;margin-top:6px;line-height:1.1}
+.ldc .v small{font-size:12.5px;color:var(--sub);font-weight:600;margin-left:3px}
+.ldc .dl{font-size:11.5px;font-weight:700;border-radius:99px;padding:2px 9px;display:inline-block;margin-top:6px}
+.ldc .pv{margin-top:7px;font-size:11.5px;color:#a3b3c4;font-weight:600;letter-spacing:.2px;display:flex;align-items:baseline;gap:5px}
+.ldc .pv b{color:#8a9bad;font-weight:700;font-variant-numeric:tabular-nums}
+.ldc .pv i{color:#bcc8d4;font-style:normal;font-size:10.5px}
+.ldc .sp{position:absolute;right:6px;bottom:4px;opacity:.5;width:96px;height:34px}
+.up{color:var(--ok);background:var(--ok-l)}
+.down{color:var(--bad);background:var(--bad-l)}
+.flat{color:var(--hold);background:var(--hold-l)}
+
+.pill{display:inline-block;border-radius:999px;padding:2.5px 11px;font-size:12px;font-weight:600;white-space:nowrap;line-height:1.5}
+.st-ok{background:var(--ok-l);color:var(--ok)}
+.st-pri{background:var(--pri-l);color:var(--pri)}
+.st-warn{background:var(--warn-l);color:#a9700f}
+.st-bad{background:var(--bad-l);color:var(--bad)}
+.st-cond{background:var(--cond-l);color:var(--cond)}
+.st-hold{background:var(--hold-l);color:var(--hold)}
+.chipv{display:inline-block;border-radius:7px;padding:1.5px 9px;font-size:12.5px;font-weight:700;font-variant-numeric:tabular-nums;background:#f0f5fb;color:var(--pri-d);border:1px solid #dbe6f2}
+.chipv.g{background:var(--ok-l);color:var(--ok);border-color:#c6e7d8}
+.chipv.o{background:var(--warn-l);color:#a9700f;border-color:#f2ddb4}
+.chipv.r{background:var(--bad-l);color:var(--bad);border-color:#f4cfcd}
+.chipv.p{background:var(--cond-l);color:var(--cond);border-color:#dcd5f9}
+.chipv.t{background:var(--teal-l);color:var(--teal);border-color:#c3e9e5}
+.chipv.n{background:#f4f6f9;color:var(--sub);border-color:#e4e9f0}
+
+.twrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;margin-top:12px;background:#fff}
+/* 原始表格：預設收合，點擊標題展開 */
+.rawfold{margin-top:16px;border:1px solid var(--line);border-radius:12px;background:linear-gradient(180deg,#fbfdff,#fff);overflow:hidden}
+.rawfold>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:9px;padding:11px 14px;font-size:13px;font-weight:700;color:var(--pri-d);user-select:none;transition:background .18s}
+.rawfold>summary::-webkit-details-marker{display:none}
+.rawfold>summary:hover{background:var(--pri-l)}
+.rawfold>summary .rf-tag{background:var(--pri-l);border:1px solid #cfe0f2;border-radius:999px;padding:2px 9px;font-size:11px;color:var(--pri);font-weight:700;flex:none}
+.rawfold>summary .rf-n{margin-left:auto;font-size:11.5px;font-weight:400;color:var(--sub);flex:none}
+.rawfold>summary .rf-ar{width:16px;height:16px;flex:none;color:var(--sub);transition:transform .2s}
+.rawfold[open]>summary{border-bottom:1px solid var(--line);background:var(--pri-l)}
+.rawfold[open]>summary .rf-ar{transform:rotate(180deg)}
+.rawfold .rf-body{padding:0 12px 12px}
+.rawfold .twrap{margin-top:10px}
+.rawfold table{font-size:12.3px}
+.rawfold thead th{padding:7px 8px;font-size:11.6px}
+.rawfold tbody td{padding:6px 8px}
+table{border-collapse:separate;border-spacing:0;width:100%;font-size:13px;min-width:720px}
+thead th{background:linear-gradient(180deg,#eef5fc,#e4eef8);color:var(--pri-d);font-weight:700;padding:9px 10px;text-align:center;border-bottom:2px solid #cfdfee;font-size:12.5px;white-space:nowrap}
+tbody td{padding:7.5px 10px;border-bottom:1px solid #edf1f7;text-align:center;font-variant-numeric:tabular-nums;color:#26394d}
+tbody tr:nth-child(even) td{background:#fafcfd}
+tbody tr:hover td{background:var(--pri-l)}
+tbody tr:last-child td{border-bottom:none}
+td.l{text-align:left}
+td.b{font-weight:700;color:var(--pri-d)}
+tr.hl-warn td{background:var(--warn-l)!important}
+tr.hl-bad td{background:var(--bad-l)!important}
+tr.sum td{background:#eaf2fa!important;font-weight:700;border-top:2px solid #c9dbee}
+caption{caption-side:top;text-align:left;font-weight:700;color:var(--pri-d);padding:4px 2px 8px;font-size:13.5px}
+.foot{font-size:12px;color:var(--sub);margin-top:9px;line-height:1.6}
+/* 表格篩選工具列 */
+.tblbox{margin-top:12px}
+.ftools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:9px}
+.ftools .fq{display:flex;align-items:center;gap:7px;border:1px solid var(--line);border-radius:999px;background:#fff;padding:5px 14px;flex:0 1 268px;transition:.18s}
+.ftools .fq:focus-within{border-color:var(--pri);box-shadow:0 0 0 3px rgba(31,111,178,.12)}
+.ftools .fq svg{width:15px;height:15px;color:#9fb0c2;flex:none}
+.ftools .fq input{border:none;outline:none;font-family:inherit;font-size:13px;color:var(--ink);background:none;width:100%;min-width:0}
+.ftools .fq input::-webkit-search-cancel-button{cursor:pointer}
+.ftools .fchips{display:flex;flex-wrap:wrap;gap:6px}
+.ftools .chip{font-size:12px;padding:5px 11px}
+.ftools .chip i{font-style:normal;font-weight:700;margin-left:5px;opacity:.6}
+.ftools .fcnt{font-size:12px;color:var(--sub);margin-left:auto;white-space:nowrap}
+.ftools .fcnt b{color:var(--pri-d)}
+.ftools .chip[data-k]{display:inline-flex;align-items:center;gap:6px}
+.ftools .chip[data-k] i{font-style:normal;font-weight:700;opacity:.55}
+.ftools .chip[data-k="ok"]{border-color:#bfe3d2;color:var(--ok);background:var(--ok-l)}
+.ftools .chip[data-k="ok"]:hover{border-color:var(--ok);background:#e2f5ec}
+.ftools .chip[data-k="ok"].on{background:linear-gradient(135deg,#2fa06d,#1d8a5c);border-color:transparent;color:#fff;box-shadow:0 4px 12px rgba(31,140,100,.3)}
+.ftools .chip[data-k="bad"]{border-color:#f1c9c6;color:var(--bad);background:var(--bad-l)}
+.ftools .chip[data-k="bad"]:hover{border-color:var(--bad);background:#fbe4e2}
+.ftools .chip[data-k="bad"].on{background:linear-gradient(135deg,#e05a52,#c8463f);border-color:transparent;color:#fff;box-shadow:0 4px 12px rgba(200,70,63,.3)}
+.ftools .chip[data-k="pend"]{border-color:#dde4ec;color:var(--sub);background:#f4f6f9}
+.ftools .chip[data-k="pend"]:hover{border-color:#9fb0c2;background:#eef2f7}
+.ftools .chip[data-k="pend"].on{background:linear-gradient(135deg,#7b8ea3,#64798f);border-color:transparent;color:#fff;box-shadow:0 4px 12px rgba(100,121,143,.28)}
+.ftools .chip .dot{width:7px;height:7px;border-radius:50%;flex:none}
+.ftools .chip[data-k="ok"] .dot{background:var(--ok)}
+.ftools .chip[data-k="bad"] .dot{background:var(--bad)}
+.ftools .chip[data-k="pend"] .dot{background:#9fb0c2}
+.ftools .chip.on .dot{background:#fff}
+.ftools .fempty{font-size:12.5px;color:var(--sub);background:#f4f6f9;border:1px dashed #dde4ec;border-radius:9px;padding:6px 12px}
+tbody tr.fhide{display:none}
+.fempty{font-size:13px;color:var(--sub);padding:14px 4px}
+
+.chips{position:sticky;top:58px;z-index:40;background:rgba(241,245,250,.96);backdrop-filter:blur(8px);padding:11px 2px;display:flex;flex-wrap:wrap;gap:8px;border-bottom:1px dashed #d5dfeb;margin-bottom:2px}
+.chip{appearance:none;cursor:pointer;font-family:inherit;font-size:13px;padding:7px 15px;border-radius:999px;border:1px solid #ccd8e5;background:#fff;color:var(--sub);transition:.18s;box-shadow:0 1px 2px rgba(16,42,67,.04)}
+.chip:hover{border-color:var(--pri);color:var(--pri);transform:translateY(-1px)}
+.chip.on{background:linear-gradient(135deg,var(--pri),#2b8fc0);border-color:transparent;color:#fff;font-weight:600;box-shadow:0 4px 12px rgba(31,111,178,.32)}
+.anchor{scroll-margin-top:124px}
+
+.acc{--ac:#1f6fb2;border:1px solid var(--line);border-radius:14px;background:#fff;margin-top:12px;overflow:hidden;transition:.2s;position:relative}
+.acc:before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--ac);opacity:.25;transition:.2s}
+.acc.open:before{opacity:1}
+.acc:hover{box-shadow:var(--sh2);transform:translateY(-1px)}
+.acc.open{box-shadow:0 8px 22px rgba(16,42,67,.12);border-color:#c9dcee}
+.acc>.hd{display:flex;align-items:center;gap:12px;padding:15px 18px 15px 20px;cursor:pointer;user-select:none;transition:.2s}
+.acc.open>.hd{background:linear-gradient(180deg,#f5faff,#fff);border-bottom:1px solid var(--line)}
+.acc>.hd .no{width:32px;height:32px;border-radius:10px;background:var(--ac);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13.5px;flex:none;box-shadow:0 3px 8px rgba(16,42,67,.16)}
+.acc>.hd .ic{width:30px;height:30px;border-radius:9px;display:flex;align-items:center;justify-content:center;flex:none;background:var(--ac);opacity:.12}
+.acc>.hd .ic svg{width:17px;height:17px;stroke:var(--ac)}
+.acc>.hd .tt{font-size:15px;font-weight:600;color:var(--pri-d);min-width:0}
+.acc>.hd .pv{font-size:12.5px;color:var(--sub);font-weight:400;margin-left:6px}
+.acc>.hd .ar{margin-left:auto;transition:transform .28s;color:var(--sub);width:18px;height:18px;flex:none}
+.acc.open>.hd .ar{transform:rotate(180deg);color:var(--ac)}
+.acc>.bd{max-height:0;overflow:hidden;transition:max-height .38s cubic-bezier(.3,.8,.3,1)}
+.acc.open>.bd{max-height:20000px}
+.acc .inner{padding:14px 18px 18px 20px}
+.kv{display:flex;flex-direction:column;gap:6px;font-size:13.5px}
+.kv .row{display:grid;grid-template-columns:132px 1fr;gap:14px;align-items:start;border-radius:9px;padding:8px 12px;background:#fafcfe;border:1px solid #eef3f8}
+.kv .row:nth-child(even){background:#fff}
+.kv .k{color:var(--sub);font-weight:600;white-space:nowrap}
+.kv .k:after{content:"";}
+.kv .v{color:#2a3d51;line-height:1.65;word-break:break-word}
+.ref{font-size:12.5px;color:var(--pri);background:var(--pri-l);border:1px solid #d5e6f5;border-radius:8px;padding:4px 12px;display:inline-block;margin-top:10px}
+.ssec{margin-top:15px}
+.ssec:first-child{margin-top:2px}
+.sst{font-size:13px;font-weight:700;color:var(--ac);display:flex;align-items:center;gap:8px;margin-bottom:9px;letter-spacing:.2px}
+.sst:before{content:"";width:3px;height:13px;border-radius:2px;background:var(--ac);flex:none}
+.dfg{display:grid;gap:12px}
+.dfg.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.dfg.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.dfc{background:#fafcfe;border:1px solid #eef3f8;border-radius:11px;padding:10px 13px}
+.dfh{font-size:12.5px;font-weight:700;color:var(--pri-d);margin-bottom:6px;padding-bottom:6px;border-bottom:1px dashed #dfe8f1}
+.dfr{display:grid;grid-template-columns:minmax(88px,44%) 1fr;gap:9px;font-size:12.6px;padding:4.5px 0;border-bottom:1px dotted #e9eff6;line-height:1.5}
+.dfr:last-child{border-bottom:none;padding-bottom:0}
+.dfr>span{color:var(--sub);font-weight:600}
+.dfr>b{color:#24374b;font-weight:700;font-variant-numeric:tabular-nums}
+.sgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:9px}
+.gc{background:#fafcfe;border:1px solid #eef3f8;border-radius:10px;padding:8px 11px;display:flex;flex-direction:column;gap:3px;transition:.16s}
+.gc:hover{border-color:#cfe0ef;background:#f4f9fe}
+.gc span{font-size:11.8px;color:var(--sub);font-weight:600;line-height:1.4}
+.gc b{font-size:13.2px;color:#24374b;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.35}
+.olst{counter-reset:oli;list-style:none;display:grid;gap:7px}
+.olst li{counter-increment:oli;position:relative;padding:7px 11px 7px 32px;background:#fafcfe;border:1px solid #eef3f8;border-radius:9px;font-size:12.7px;color:#2a3d51;line-height:1.6}
+.olst li:before{content:counter(oli);position:absolute;left:9px;top:8px;width:18px;height:18px;border-radius:6px;background:var(--ac);color:#fff;font-size:10.5px;font-weight:700;display:flex;align-items:center;justify-content:center;line-height:1}
+.stx{font-size:13px;color:#2a3d51;line-height:1.75;background:#fafcfe;border:1px solid #eef3f8;border-radius:10px;padding:10px 13px}
+.cmp{margin-top:2px;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.cmpbar{display:grid;grid-template-columns:minmax(110px,1.15fr) 1fr 1fr;background:linear-gradient(180deg,#eef5fc,#e4eef8)}
+.cmpbar .cb{padding:8px 12px;font-size:12.5px;font-weight:700;color:var(--pri-d);text-align:center;border-left:1px solid #dbe8f4}
+.cmpbar .k0{border-left:none}
+.cmpbar .bt{color:#8a6a12}
+.cmpbar .at{color:#166b4a}
+.cmpg{font-size:12px;font-weight:700;color:var(--sub);padding:8px 12px 5px;background:#fbfdff;border-top:1px solid var(--line)}
+.cmpr{display:grid;grid-template-columns:minmax(110px,1.15fr) 1fr 1fr;font-size:12.5px;border-top:1px solid #eef3f8}
+.cmpr .ck{padding:7px 12px;color:var(--sub);font-weight:600;line-height:1.5;background:#fafcfe}
+.cmpr .cv{padding:7px 12px;line-height:1.5;font-weight:600;color:#2a3d51;border-left:1px solid #eef3f8;font-variant-numeric:tabular-nums}
+.cmpr .cv.b{color:#8a6a12;background:#fdf9ef}
+.cmpr .cv.a{color:#1c6b4d;background:#f3faf6}
+.cmpr.ch .cv.a{font-weight:800;box-shadow:inset 3px 0 0 var(--warn)}
+.cmpr .cv i{display:inline-block;margin-left:6px;font-style:normal;font-size:10.5px;font-weight:700;color:#fff;background:var(--warn);border-radius:5px;padding:1px 6px;vertical-align:1px}
+@media(max-width:900px){.dfg.g2,.dfg.g3{grid-template-columns:1fr}}
+/* 說明頁總覽 */
+.sov{display:grid;grid-template-columns:repeat(auto-fit,minmax(196px,1fr));gap:12px;margin-bottom:4px}
+.sovb{appearance:none;font-family:inherit;cursor:pointer;text-align:left;border:1px solid var(--line);border-radius:14px;padding:14px 16px;background:linear-gradient(160deg,#fff,#f7fbff);display:flex;gap:12px;align-items:center;transition:.2s;position:relative;overflow:hidden}
+.sovb:hover{transform:translateY(-3px);box-shadow:var(--sh2);border-color:#bcd6ec}
+.sovb .si{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;flex:none;background:var(--sc);box-shadow:0 4px 10px rgba(16,42,67,.14)}
+.sovb .si svg{width:20px;height:20px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.sovb .sn{font-size:21px;font-weight:800;color:var(--pri-d);line-height:1.1;font-variant-numeric:tabular-nums}
+.sovb .sl{font-size:12.5px;color:var(--sub);margin-top:2px}
+.sovb .go{position:absolute;right:12px;bottom:10px;font-size:11px;color:#b2c2d2}
+.catalog{display:grid;grid-template-columns:repeat(auto-fill,minmax(232px,1fr));gap:10px;margin-top:12px}
+.cat{border:1px solid var(--line);border-radius:12px;padding:11px 14px;background:linear-gradient(180deg,#fff,#f8fbfe);display:flex;gap:11px;align-items:flex-start;transition:.18s}
+.cat:hover{border-color:#a9c8e4;transform:translateY(-2px);box-shadow:var(--sh)}
+.cat .n{color:#fff;background:linear-gradient(135deg,var(--pri),#4fa3d6);font-weight:800;font-size:12.5px;min-width:24px;height:24px;border-radius:8px;display:flex;align-items:center;justify-content:center;flex:none;box-shadow:0 2px 6px rgba(31,111,178,.28)}
+.cat:hover{border-color:#8fbde2;box-shadow:var(--sh2)}
+.sec{position:relative}
+.sec span{background:linear-gradient(135deg,var(--pri),#3f93cd);-webkit-background-clip:text;background-clip:text;color:transparent}
+.cat b{font-size:13.5px}
+.cat .ph{font-size:11.5px;color:var(--sub);margin-top:1px}
+.jump{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:9px;margin-top:10px}
+.jb{appearance:none;font-family:inherit;cursor:pointer;text-align:left;border:1px solid var(--line);background:#fff;border-radius:12px;padding:10px 13px;display:flex;align-items:center;gap:9px;transition:.18s;color:var(--ink);font-size:13.5px;position:relative;overflow:hidden}
+.jb:before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--jc,#1f6fb2);opacity:.55;transition:.18s}
+.jb:hover{border-color:var(--jc,#1f6fb2);background:linear-gradient(90deg,#f5faff,#fff);transform:translateY(-2px);box-shadow:var(--sh)}
+.jb:hover:before{opacity:1}
+.jb .n{width:22px;height:22px;border-radius:7px;background:var(--jc,#1f6fb2);color:#fff;font-weight:700;font-size:12px;display:flex;align-items:center;justify-content:center;flex:none}
+.jb span:last-child{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word;min-width:0}
+
+.cbox{margin-top:12px}
+.cbox svg{display:block;width:100%;height:auto;overflow:visible}
+.legend{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:10px;font-size:12.5px;color:var(--sub)}
+.legend span{display:flex;align-items:center;gap:6px}
+.legend i{width:11px;height:11px;border-radius:3.5px;display:inline-block;flex:none}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;background:#fff}
+.seg button{appearance:none;border:none;background:none;cursor:pointer;font-family:inherit;font-size:12.5px;padding:5px 15px;color:var(--sub);transition:.16s}
+.seg button.on{background:var(--pri);color:#fff;font-weight:600}
+.hbars{display:flex;flex-direction:column;gap:10px;margin-top:6px}
+.hbar{display:flex;align-items:center;gap:11px}
+.hbar .lb{width:136px;text-align:right;font-size:12.5px;flex:none;color:#33475b}
+.hbar .tr{flex:1;background:var(--hold-l);border-radius:7px;height:24px;position:relative;overflow:hidden}
+.hbar .fl{display:block;height:100%;border-radius:7px;position:relative;min-width:0}
+.hbar .vv{position:absolute;left:10px;top:0;line-height:24px;font-size:11.5px;font-weight:700;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.3)}
+.hbar .vv.o{left:auto;right:10px;color:var(--pri-d);text-shadow:none}
+.tip{position:fixed;z-index:999;pointer-events:none;opacity:0;transition:opacity .12s;background:rgba(20,44,70,.95);color:#fff;border-radius:9px;padding:7px 11px;font-size:12.5px;line-height:1.5;box-shadow:0 6px 20px rgba(0,0,0,.22);max-width:280px}
+.tip b{color:#8fd0f5}
+.note{border-radius:11px;padding:11px 15px;font-size:13px;margin-top:12px;display:flex;gap:10px;align-items:flex-start;line-height:1.6}
+.note svg{width:16px;height:16px;flex:none;margin-top:3px}
+.note.b{background:var(--pri-l);border:1px solid #cfe1f2;color:var(--pri-d)}
+.note.w{background:var(--warn-l);border:1px solid #f2ddb4;color:#7d5a12}
+.note.g{background:var(--hold-l);border:1px solid #dde4ec;color:#4d5c6d}
+.split{display:grid;grid-template-columns:360px 1fr;gap:22px;align-items:start}
+@media(max-width:980px){.split{grid-template-columns:1fr}.hero h1{max-width:100%}.hero .upd{position:static;margin-bottom:14px;display:inline-block}}
+@media(max-width:720px){.g2{grid-template-columns:1fr}.card>h2 .tail{white-space:normal;margin-left:0;padding-left:0;flex-basis:100%;text-align:right}.kpi .v{font-size:23px}}
+footer{max-width:1320px;margin:0 auto;padding:0 24px 46px;color:var(--sub);font-size:12.5px;display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between}
+
+/* --- 檢測說明／設計變更 · 原文呈現 --- */
+.srow{position:relative;padding:12px 14px;border:1px solid var(--line);border-radius:12px;margin-top:10px;background:#fff}
+.scat{display:inline-block;font-size:11px;font-weight:700;color:#fff;background:var(--ac,var(--pri));border-radius:6px;padding:2px 9px;margin-bottom:7px}
+.sproj{font-size:12.6px;font-weight:700;color:var(--sub);margin-bottom:6px}
+.vbh{font-size:13px;font-weight:700;color:#2a3d51;margin:10px 0 4px}
+.vbh:first-child{margin-top:0}
+.vbl{display:flex;gap:6px;font-size:12.7px;color:#2a3d51;line-height:1.7;padding:2px 0}
+.vbl span{color:var(--sub);flex:none}
+.vbl b{font-weight:600;word-break:break-word}
+.vbp{font-size:12.7px;color:#2a3d51;line-height:1.75;margin:3px 0}
+.vli{font-size:12.7px;color:#2a3d51;line-height:1.7;padding:4px 10px;background:#fafcfe;border:1px solid #eef3f8;border-radius:8px;margin:4px 0}
+.smeta{font-size:11.8px;color:var(--pri);background:var(--pri-l);border-radius:7px;padding:3px 10px;margin-top:8px;display:flex;gap:6px;align-items:baseline}
+.smeta span{font-weight:700;flex:none}
+.tnote{font-size:12.3px;color:#5a6f83;background:#f4f7fa;border:1px solid var(--line);border-radius:9px;padding:7px 12px;margin-bottom:12px;line-height:1.6}
+.ba{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.bacol{border:1px solid var(--line);border-radius:12px;padding:11px 13px;background:#fafcfe;min-width:0}
+.bacap{font-size:12.5px;font-weight:700;border-radius:7px;padding:3px 10px;display:inline-block;margin-bottom:8px}
+.bacap.b{color:#8a5a00;background:#fdf3df}
+.bacap.a{color:#0d6b3f;background:#e2f5ec}
+.ckey{margin-top:12px;border:1px solid #f0d9a8;background:#fffaf0;border-radius:12px;padding:10px 13px}
+.ckh{font-size:12.5px;font-weight:700;color:#8a5a00;margin-bottom:5px}
+.ckl{font-size:12.7px;color:#2a3d51;line-height:1.7}
+.fstep{border:1px solid var(--line);border-radius:12px;background:#fff;padding:9px 13px;margin-top:8px}
+.fwho{font-size:12.3px;font-weight:700;color:var(--pri);margin-bottom:4px}
+.fr{font-size:12.4px;color:#2a3d51;line-height:1.65;display:flex;gap:6px;margin:2px 0}
+.fr .fk{color:var(--sub);font-weight:600;flex:none}
+@media(max-width:900px){.ba{grid-template-columns:1fr}}
+
+/* --- 增量優化：鍵盤焦點 / 減少動畫 / 列印 / 小螢幕（不触碰資料區塊） --- */
+:where(a,button,input,[tabindex]):focus-visible{outline:3px solid #2e93c4;outline-offset:2px;border-radius:8px}
+.tab:focus-visible{outline-offset:-3px}
+
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}
+
+@media print{
+  :root{--bg:#fff;--card:#fff;--sh:none;--sh2:none}
+  body{background:#fff;color:#000;font-size:11pt;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .tabs,.tip,.ftools,.chips,.seg{display:none!important}
+  .hero{padding:14px 18px 18px;background:#0c2f50!important}
+  .hero:before,.hero:after{display:none}
+  .hero .upd{position:static;display:block;background:none;border:none;padding:0;margin-top:8px}
+  main{margin:10px 0 0;padding:0;max-width:none}
+  .page{display:block!important;animation:none!important;break-before:page}
+  .page:first-of-type{break-before:auto}
+  .card,.kpi,.ldc,.acc,.twrap{box-shadow:none;break-inside:avoid}
+  .acc>.bd{max-height:none!important;overflow:visible!important}
+  .acc>.hd .ar{display:none}
+  .twrap{overflow:visible;border:1px solid #ccd8e5}
+  table{min-width:0;font-size:9.5pt}
+  .cbox svg{max-height:230px}
+  footer{padding:12px 0 0}
+}
+
+@media(max-width:480px){
+  .hero{padding:22px 16px 40px}
+  .hero h1{font-size:20px;max-width:100%;line-height:1.4}
+  .hero .sub{font-size:12.5px;margin-top:6px}
+  .hero .meta{gap:7px;margin-top:12px}
+  .hero .meta span{font-size:11.5px;padding:5px 11px}
+  .hero .upd{padding:7px 12px}
+  .hero .upd .v{font-size:16px}
+  .tabs .in{padding:0 10px;gap:0}
+  .tab{font-size:13px;padding:12px 11px 10px;gap:6px}
+  .tab .ti{width:22px;height:22px;border-radius:7px}
+  .tab .ti svg{width:13px;height:13px}
+  main{margin-top:16px;padding:0 12px 48px}
+  .card{padding:15px 13px;border-radius:12px;margin-top:14px}
+  .card>h2{font-size:15px;flex-wrap:wrap}
+  .card>h2 .tail{font-size:11.5px}
+  .kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .kpi{padding:12px 11px 11px;border-radius:12px}
+  .kpi .ic{width:30px;height:30px;border-radius:9px}
+  .kpi .ic svg{width:16px;height:16px}
+  .kpi .t{font-size:11.5px}
+  .kpi .v{font-size:19px}
+  .kpi .n{font-size:11px}
+  .ld{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .ldc{padding:12px 12px 30px}
+  .ldc .v{font-size:20px}
+  .ldc .sp{width:72px;height:26px}
+  .g2,.split,.dfg.g2,.dfg.g3{grid-template-columns:1fr}
+  .acc .inner,.bacol,.srow,.kv .row,.vbl b,.stx{min-width:0;overflow-wrap:anywhere}
+  .sov,.catalog,.jump,.sgrid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+  .kv .row{grid-template-columns:104px 1fr;gap:9px;padding:7px 9px}
+  .dfr{grid-template-columns:minmax(78px,42%) 1fr}
+  .cmpbar,.cmpr{grid-template-columns:minmax(84px,1fr) 1fr 1fr;font-size:11.5px}
+  .hbar .lb{width:104px;font-size:11.5px}
+  .twrap{scrollbar-width:thin;border-color:#c9dcee}
+  table{min-width:640px}
+  .sec{letter-spacing:1.6px;margin:20px 2px 0}
+  footer{padding:0 12px 32px;font-size:11.5px}
+}
+</style>
+</head>
+<body>
+
+<div class="hero">
+ <div class="in">
+  <div class="upd">
+    <div class="k">UPDATED</div>
+    <div class="v" id="updTop">2026-11-27</div>
+  </div>
+  <h1>檢測結果和施工屬性統計</h1>
+  <div class="sub">材料檢測批次流轉、現場檢測進度與各分區施工作業量的一體化視圖</div>
+  <div class="meta">
+    <span>報表期別：<b id="mPeriod">2026-11-27</b></span>
+    <span>日報覆蓋：<b id="mRange">2026-05-16 ~ 2026-11-24</b></span>
+    <span>檢測類別：<b>7 類</b></span>
+    <span>作業項目：<b>5 項</b></span>
+    <span>檢測批次：<b id="mBatch">263 批</b></span>
+  </div>
+ </div>
+</div>
+
+<nav class="tabs"><div class="in">
+  <button class="tab on" data-p="dash"><span class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg></span>總覽</button>
+  <button class="tab" data-p="spec"><span class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h13v18H6a2 2 0 0 1-2-2z"/><path d="M8 7h7M8 11h7M8 15h4"/></svg></span>檢測標準與項目說明</button>
+  <button class="tab" data-p="test"><span class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3v6.5L4.5 18a2 2 0 0 0 1.7 3h11.6a2 2 0 0 0 1.7-3L15 9.5V3"/><path d="M7.5 3h9"/><path d="M7 14h10"/></svg></span>材料檢測結果</button>
+  <button class="tab" data-p="work"><span class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18"/><rect x="5" y="11" width="4" height="9" rx="1"/><rect x="12" y="6" width="4" height="14" rx="1"/><rect x="19" y="14" width="3" height="6" rx="1"/></svg></span>施工作業量統計</button>
+</div></nav>
+
+<main>
+<section class="page on" id="page-dash">
+  <div class="kpis" id="kpis"></div>
+
+  <div class="card">
+    <h2><span class="dot"></span>最新日報作業快照<span class="tail" id="snapDate"></span></h2>
+    <div class="desc">各作業項目於最新回報日的單日完成量，並與前一回報日比較；卡片右下角為近期回報日走勢。</div>
+    <div class="ld" id="latest"></div>
+    <div class="foot" id="snapFoot"></div>
+  </div>
+
+  <div class="grid g2">
+    <div class="card mt0">
+      <h2><span class="dot"></span>來料及現場檢測批次狀態<span class="tail" id="tBatch">共 263 批</span></h2>
+      <div class="desc">排水板、海砂、機制砂、水泥攪拌樁、土工布五類材料的進場／現場檢測批次流轉情形。</div>
+      <div id="dStatus"></div>
+    </div>
+    <div class="card mt0">
+      <h2><span class="dot"></span>各材料批次流轉明細</h2>
+      <div class="desc">完成流轉指「歸檔／閉合」；審批中指「結果已發出／復檢通過、OA 系統流程審批」。</div>
+      <div class="twrap" style="margin-top:6px"><table style="min-width:0">
+        <thead><tr><th style="text-align:left">材料</th><th>批次</th><th>完成流轉</th><th>審批中</th><th>測試中</th><th>待送檢</th><th>復檢中</th></tr></thead>
+        <tbody id="tbStatus"></tbody>
+      </table></div>
+      <div class="note w"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 9v4M12 17h.01"/><circle cx="12" cy="12" r="9"/></svg><div id="dashNote"></div></div>
+    </div>
+  </div>
+
+  <div class="grid g2">
+    <div class="card">
+      <h2><span class="dot"></span>吹填方量構成<span class="tail" id="tFill">估算累計 1,814,871 m³</span></h2>
+      <div class="desc">機制砂與海砂吹填估算累計量佔比。</div>
+      <div id="dFill"></div>
+    </div>
+    <div class="card">
+      <h2><span class="dot"></span>排水板分區完成構成<span class="tail" id="tArea">累計 275,600 根</span></h2>
+      <div class="desc">各分區累計完成根數。</div>
+      <div id="dArea"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2><span class="dot"></span>排水板每日完成根數<span class="tail" id="tDaily">2026-08-03 ~ 11-23</span></h2>
+    <div class="desc">日報逐日完成量走勢。</div>
+    <div class="cbox" id="chDash"></div>
+  </div>
+
+  <div class="grid g2">
+    <div class="card">
+      <h2><span class="dot"></span>排水板階段完成量</h2>
+      <div class="desc">月度／階段完成根數；<span id="mSep">9 月為 1–27 日日報加總。</span></div>
+      <div id="hMonth"></div>
+    </div>
+    <div class="card">
+      <h2><span class="dot"></span>待跟進事項</h2>
+      <div class="desc">報表備註欄所載、尚待承建商提交或確認的事項。</div>
+      <div id="todo"></div>
+    </div>
+  </div>
+</section>
+
+<section class="page" id="page-spec">
+  <div class="chips" id="chipSpec"></div>
+  <div class="sov" id="sovSpec"></div>
+  <div class="card anchor" id="s-chg">
+    <h2><span class="dot"></span>設計變更彙總<span class="tail">4 項</span></h2>
+    <div class="desc">記錄現場施工過程中，與土地工務局入則圖則和設計說明，通過 RFI 流程發生變化的內容；新版以文字形式列示修改前後指標，下列變更附前後對照（標示「變更」者為調整項）。</div>
+    <div class="jump" id="chgJump" style="margin-bottom:6px"></div>
+    <div id="chgList"></div>
+  </div>
+  <div class="sec">檢測說明 · 7 類</div>
+  <div class="card">
+    <h2><span class="dot"></span>各類材料檢測指標與頻率<span class="tail">點擊卡片展開</span></h2>
+    <div class="desc">錄自報表「表 2 檢測說明」「回填指標及具體要求」「檢測頻率」及雜項檢測之設計固定內容；新版已改以文字形式列示，此處全文轉錄、無刪減，點擊標題列展開或收合。</div>
+    <div class="jump" id="specJump"></div>
+    <div id="specList"></div>
+  </div>
+  <div class="card anchor" id="s-cat3">
+    <h2><span class="dot"></span>檢測項目目錄<span class="tail">22 項</span></h2>
+    <div class="desc">檢測項目與相關施工階段對照。</div>
+    <div class="seg" id="segCat" style="margin-bottom:4px"></div>
+    <div class="catalog" id="cat3"></div>
+  </div>
+  <div class="card anchor" id="s-cat4">
+    <h2><span class="dot"></span>作業項目目錄<span class="tail">5 項</span></h2>
+    <div class="desc">作業量日報統計項目，對應「施工作業量統計」頁各分區日報。</div>
+    <div class="catalog" id="cat4"></div>
+  </div>
+</section>
+
+<section class="page" id="page-test">
+  <div class="chips" id="chipTest"></div>
+  <div id="testBody"></div>
+</section>
+
+<section class="page" id="page-work">
+  <div class="chips" id="chipWork"></div>
+  <div id="workBody"></div>
+</section>
+</main>
+
+<footer>
+  <span>更新日期：<span id="updFoot">2026-11-27</span></span>
+  <span>檢測結果和施工屬性統計</span>
+</footer>
+
+<script>
+const C={pri:"#1f6fb2",priL:"#7fb4dd",priD:"#0f3f70",ok:"#1f9d6d",warn:"#dd9524",bad:"#d0504b",cond:"#7a63d8",teal:"#0e9c92",hold:"#8494a6",pink:"#d1568f",grid:"#e9eef5",axis:"#94a4b4"};
+const PAL=[C.pri,C.teal,C.warn,C.cond,C.ok,C.pink,C.hold];
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;");
+const nf=n=>Number(n).toLocaleString("en-US");
+const rep=(a,fn)=>a.reduce((o,n)=>o.concat(fn(n)),[]);
+
+/*<<<BLOCK:A>>>*/
+const UPD="2026-11-27";
+const T301={cum:"976.8",rows:[["1", "歸檔", 20, "2026.5.12", "合格", "", "無需復檢", "南堤堰", "合格", "已回覆", "知悉", "中聯", "全部使用"], ["2", "歸檔", 20, "2026.6.4", "合格", "", "無需復檢", "南堤堰", "合格", "已回覆", "知悉", "中聯", "全部使用"], ["3", "歸檔", 20, "2026.6.16", "合格", "", "無需復檢", "南堤堰", "合格", "已回覆", "知悉", "中聯", "全部使用"], ["4", "閉合", 20, "2026.6.25", "不合格", "濕態延伸率", "雙檢完成", "D3a", "合格", "已回覆", "不可接受", "中聯", "全部使用"], ["5", "歸檔", 20, "2026.6.28", "合格", "", "無需復檢", "D3a", "合格", "已回覆", "", "中聯", "全部使用"], ["6", "歸檔", 18.48, "2026.7.3", "合格", "", "無需復檢", "D3a", "合格", "已回覆", "", "中聯", "全部使用"], ["7", "歸檔", 20.4, "2026.7.4", "合格", "", "無需復檢", "D3a", "合格", "已回覆", "", "中聯", "全部使用"], ["8", "歸檔", 20.5, "2026.7.7", "合格", "", "無需復檢", "D4a", "合格", "已回覆", "知悉", "中聯", "全部使用"], ["9", "歸檔", 21.02, "2026.7.8", "合格", "", "無需復檢", "D4a", "合格", "已回覆", "知悉", "中聯", "全部使用"], ["10", "閉合", 20.4, "2026.7.13", "不合格", "濕態延伸率", "雙檢完成", "D3a", "合格", "已回覆", "有條件接受", "中聯", "全部使用"], ["11", "閉合", 20.4, "2026.7.13", "合格", "", "無需復檢", "D3a", "合格", "已回覆", "有條件接受", "中聯", "全部使用"], ["12", "閉合", 20.8, "2026.7.13", "不合格", "濕態延伸率", "雙檢完成", "D3a", "合格", "已回覆", "有條件接受", "中聯", "全部使用"], ["13", "歸檔", 20.7, "2026.7.20", "合格", "", "無需復檢", "D3a", "合格", "已回覆", "知悉", "中聯", "全部使用"], ["14", "歸檔", 20.7, "2026.7.21", "合格", "", "無需復檢", "D3a", "合格", "已回覆", "知悉", "中聯", "全部使用"], ["15", "歸檔", 22.2, "2026.7.27", "合格", "", "無需復檢", "D3a", "合格", "已回覆", "知悉", "中聯", "全部使用"], ["16", "歸檔", 20.8, "2026.7.31", "合格", "", "無需復檢", "D3a", "合格", "已回覆", "知悉", "中聯", "全部使用"], ["17", "歸檔", 22.2, "2026.8.6", "合格", "", "無需復檢", "D3a", "合格", "已回覆", "知悉", "中聯", "全部使用"], ["18", "結果已發出 / OA 系統流程審批", 22.5, "2026.8.6", "合格", "", "無需復檢", "D3a", "", "", "", "中聯", "部分使用"], ["19", "結果已發出 / OA 系統流程審批", 22.2, "2026.8.24", "合格", "", "無需復檢", "D3a", "", "", "", "中聯", "部分使用"], ["20", "歸檔", 22.2, "2026.9.2", "合格", "", "無需復檢", "D3a", "", "已回覆", "知悉", "中聯", ""], ["21", "歸檔", 22.2, "2026.9.4", "合格", "", "無需復檢", "D3a", "", "已回覆", "知悉", "中聯", ""], ["22", "測試中", 22.2, "2026.9.8", "", "", "", "D3a", "", "", "", "中聯", ""], ["23 (1)", "結果已發出 / OA 系統流程審批", "", "2026.9.13", "合格", "", "無需復檢", "D3a", "", "已回覆", "", "中聯", ""], ["23 (2)", "結果已發出 / OA 系統流程審批", 22.2, "2026.9.13", "合格", "", "無需復檢", "D3a", "", "已回覆", "", "中聯", ""], ["24 (1)", "結果已發出 / OA 系統流程審批", "", "2026.9.14", "", "", "", "D3a", "", "", "", "中聯", ""], ["24 (2)", "結果已發出 / OA 系統流程審批", 24, "2026.9.14", "合格", "", "無需復檢", "D3a", "", "已回覆", "", "中聯", ""], ["25 (1)", "結果已發出 / OA 系統流程審批", "", "2026.9.18", "", "", "", "D3a", "", "", "", "中聯", ""], ["25 (2)", "結果已發出 / OA 系統流程審批", 24, "2026.9.18", "合格", "", "無需復檢", "D3a", "", "已回覆", "", "中聯", ""], ["26 (1)", "結果已發出 / OA 系統流程審批", "", "2026.9.21", "", "", "", "", "", "", "", "中聯", ""], ["26 (2)", "結果已發出 / OA 系統流程審批", 24, "2026.9.21", "", "", "", "", "", "", "", "中聯", ""], ["27 (1)", "結果已發出 / OA 系統流程審批", "", "2026.9.21", "合格", "", "無需復檢", "D3a", "", "", "", "中聯", ""], ["27 (2)", "結果已發出 / OA 系統流程審批", 20, "2026.9.21", "", "", "", "", "", "", "", "中聯", ""], ["28 (1)", "結果已發出 / OA 系統流程審批", "", "2026.9.21", "合格", "", "無需復檢", "D3a", "", "", "", "中聯", ""], ["28 (2)", "測試中", 20, "2026.9.21", "", "", "", "", "", "", "", "中聯", ""], ["29 (1)", "測試中", "", "2026.9.28", "", "", "", "", "", "", "", "中聯", ""], ["29 (2)", "測試中", 22, "2026.9.28", "", "", "", "", "", "", "", "中聯", ""], ["30 (1)", "測試中", "", "2026.9.30", "", "", "", "", "", "", "", "中聯", ""], ["30 (2)", "測試中", 22, "2026.9.30", "", "", "", "", "", "", "", "中聯", ""], ["31", "測試中", 22, "2026.10.9", "", "", "", "", "", "", "", "中聯", ""], ["32", "測試中", 24, "2026.10.9", "", "", "", "", "", "", "", "中聯", ""], ["33", "測試中", 24, "2026.10.9", "", "", "", "", "", "", "", "中聯", ""], ["34", "測試中", 24, "2026.10.9", "", "", "", "", "", "", "", "中聯", ""], ["35", "測試中", 24, "2026.10.9", "", "", "", "", "", "", "", "中聯", ""], ["36", "測試中", 24, "2026.10.9", "", "", "", "", "", "", "", "", ""], ["37", "測試中", 24, "2026.10.16", "", "", "", "", "", "", "", "", ""], ["37", "結果已發出 / OA 系統流程審批", 24, "2026.10.16", "合格", "已回覆", "知悉", "中聯", "合格", "", "部分使用", "", ""]],note:"品牌：中聯。第 23~25 批抽檢雙倍。第 4、10、12 批初判不合格（濕態延伸率），經雙檢完成後最終結果合格。"};
+const T3021=[["汕尾 #1", "汕尾", "歸檔", "2026/5/6", "合格", "調整指標", "無需復檢", "D3a", "符合調整指標", "已回覆", "知悉"], ["汕尾 #2", "汕尾", "歸檔", "2026/5/6", "合格", "調整指標", "無需復檢", "D3a", "符合調整指標", "已回覆", "知悉"], ["汕尾 #3", "汕尾", "歸檔", "2026/5/25", "合格", "調整指標", "無需復檢", "D3a", "符合調整指標", "已回覆", "知悉"], ["汕尾 #4", "汕尾", "歸檔", "2026/5/25", "合格", "調整指標", "無需復檢", "D3a", "符合調整指標", "已回覆", "知悉"], ["汕頭 #1", "汕頭", "歸檔", "2026/7/2", "合格", "調整指標", "無需復檢", "D3a", "符合調整指標", "已回覆", "知悉"], ["汕頭 #2", "汕頭", "歸檔", "2026/7/2", "合格", "調整指標", "無需復檢", "D3a", "符合調整指標", "已回覆", "知悉"], ["汕頭 #3", "汕頭", "歸檔", "2026/7/2", "合格", "調整指標", "無需復檢", "D3a", "符合調整指標", "已回覆", "知悉"], ["汕尾 #5", "汕尾", "測試中", "2026/9/17", "", "", "", "", "", "", ""], ["汕尾 #6", "汕尾", "測試中", "2026/9/17", "", "", "", "", "", "", ""], ["珠海 #1", "珠海", "結果已發出 / OA 系統流程審批", "2026/10/24", "合格", "", "", "", "", "", ""], ["珠海 #2", "珠海", "結果已發出 / OA 系統流程審批", "2026/10/24", "合格", "", "", "", "", "", ""], ["珠海 #3", "珠海", "測試中", "2026/10/24", "", "", "", "", "", "", ""], ["珠海 #4", "珠海", "測試中", "2026/10/24", "", "", "", "", "", "", ""], ["珠海 #5", "珠海", "測試中", "2026/10/24", "", "", "", "", "", "", ""], ["汕尾 #7", "汕尾", "測試中", "2026/10/25", "", "", "", "", "", "", ""], ["汕尾 #8", "汕尾", "測試中", "2026/10/25", "", "", "", "", "", "", ""], ["汕尾 #9", "汕尾", "測試中", "2026/10/25", "", "", "", "", "", "", ""]];
+const T302={cum:"324,657",rows:[["#1", "閉合", "3,162", "2026.5.25", "滿足機制砂指標", "改變用途", "無需復檢", "D3a", "用作機制砂，滿足要求", "已回覆", "知悉", "汕尾"], ["#2", "閉合", "8,143", "2026.5.29", "滿足機制砂指標", "改變用途", "無需復檢", "D3a", "用作機制砂，滿足要求", "已回覆", "知悉", "汕尾"], ["#3", "閉合", "3,716", "2026.6.9", "合格", "", "無需復檢", "D3a", "合格", "已回覆", "知悉", "汕尾"], ["#4", "閉合", "3,416", "2026.6.11", "合格", "", "無需復檢", "D3a", "合格", "已回覆", "知悉", "汕尾"], ["#5", "閉合", "3,695", "2026.6.17", "合格", "", "無需復檢", "D3a", "合格", "已回覆", "知悉", "汕尾"], ["#6", "閉合", "3,978", "2026.6.21", "合格", "", "無需復檢", "D3a", "合格", "已回覆", "知悉", "汕頭"], ["#7", "閉合", "3,496", "2026.6.23", "合格", "", "無需復檢", "D3a", "合格", "已回覆", "知悉", "汕頭"], ["#8", "閉合", "7,521", "2026.6.27", "合格", "", "無需復檢", "D3a", "合格", "已回覆", "知悉", "汕頭"], ["#9", "閉合", "3,984", "2026.6.29", "合格", "", "無需復檢", "D3a", "合格", "已回覆", "知悉", "汕頭"], ["#10", "閉合", "7,218", "2026.7.2", "合格", "", "無需復檢", "D3a", "合格", "已回覆", "知悉", "汕頭"], ["#11", "閉合", "3,683", "2026.7.7", "合格", "", "無需復檢", "D3a", "合格", "已回覆", "知悉", "汕頭"], ["#12", "閉合", "7,045", "2026.7.13", "合格", "", "無需復檢", "D3a", "合格", "已回覆", "知悉", "汕頭"], ["#13", "閉合", "7,769", "2026.7.21", "合格", "", "無需復檢", "D3a", "合格", "已回覆", "知悉", "汕頭"], ["#14", "閉合", "9,499", "2026.7.27", "合格", "", "無需復檢", "D3a", "合格", "已回覆", "知悉", "汕頭"], ["#15", "閉合", "7,376", "2026.7.30", "合格", "", "無需復檢", "D3a", "合格", "已回覆", "知悉", "汕頭"], ["#16", "閉合", "3,552", "2026.7.31", "合格", "", "無需復檢", "D3a", "合格", "已回覆", "知悉", "汕頭"], ["#17", "結果已發出 / OA 系統流程審批", "7,915", "2026.8.2", "合格", "", "無需復檢", "D3a", "合格", "", "", "汕頭"], ["#18", "結果已發出 / OA 系統流程審批", "6,959", "2026.8.5", "合格", "", "無需復檢", "D3a", "合格", "", "", "汕頭"], ["#19", "結果已發出 / OA 系統流程審批", "5,969", "2026.8.19", "合格", "", "無需復檢", "D3a", "合格", "", "", "汕頭"], ["#20", "結果已發出 / OA 系統流程審批", "8,055", "2026.8.27", "合格", "", "無需復檢", "D3a", "合格", "", "", "汕頭"], ["#21", "結果已發出 / OA 系統流程審批", "3,572", "2026.8.27", "合格", "", "無需復檢", "D3a", "合格", "", "", "汕尾"], ["#22", "結果已發出 / OA 系統流程審批", "7,855", "2026.9.2", "合格", "", "無需復檢", "D3a", "合格", "", "", "汕尾"], ["#23", "結果已發出 / OA 系統流程審批", "7,889", "2026.9.5", "合格", "", "無需復檢", "D4a", "合格", "", "", "汕尾"], ["#24", "結果已發出 / OA 系統流程審批", "3,976", "2026.9.7", "合格", "", "無需復檢", "D4a", "合格", "", "", "汕尾"], ["#25", "結果已發出 / OA 系統流程審批", "7,994", "2026.9.9", "合格", "", "無需復檢", "D4a", "合格", "", "", "汕尾"], ["#26", "結果已發出 / OA 系統流程審批", "3,704", "2026.9.10", "合格", "", "無需復檢", "D4a", "合格", "", "", "汕尾"], ["#27", "結果已發出 / OA 系統流程審批", "7,872", "2026.9.11", "合格", "", "無需復檢", "D4a", "合格", "", "", "汕尾"], ["#28", "結果已發出 / OA 系統流程審批", "7,785", "2026.9.14", "合格", "", "無需復檢", "D4a", "合格", "", "", "汕尾"], ["#29", "結果已發出 / OA 系統流程審批", "7,926", "2026.9.16", "合格", "", "無需復檢", "D4a", "合格", "", "", "汕尾"], ["#30", "結果已發出 / OA 系統流程審批", "8,100", "2026.9.23", "合格", "", "無需復檢", "D4a", "合格", "", "", "汕尾"], ["#31", "結果已發出 / OA 系統流程審批", "8,293", "2026.9.24", "合格", "", "無需復檢", "D4a", "合格", "", "", "汕尾"], ["#32", "結果已發出 / OA 系統流程審批", "4,047", "2026.9.28", "合格", "", "無需復檢", "D4a", "合格", "", "", "汕尾"], ["#33", "結果已發出 / OA 系統流程審批", "8,370", "2026.10.4", "合格", "", "無需復檢", "D4a", "合格", "", "", "汕尾"], ["#34", "結果已發出 / OA 系統流程審批", "8,371", "2026.10.4", "合格", "", "無需復檢", "D4a", "合格", "", "", "汕尾"], ["#35", "結果已發出 / OA 系統流程審批", "4,078", "2026.10.8", "合格", "", "無需復檢", "D4a", "合格", "", "", "汕尾"], ["#36", "結果已發出 / OA 系統流程審批", "3,959", "2026.10.12", "合格", "", "無需復檢", "D4a", "合格", "", "", "汕尾"], ["#37", "結果已發出 / OA 系統流程審批", "8,460", "2026.10.12", "合格", "", "無需復檢", "D4a", "合格", "", "", "汕尾"], ["#38", "測試中", "4,002", "2026.10.14", "", "", "", "", "", "", "", ""], ["#39", "測試中", "", "", "", "", "", "", "", "", "", ""], ["#40", "結果已發出 / OA 系統流程審批", "8,500", "2026.10.15", "合格", "", "無需復檢", "D4a", "合格", "", "", ""], ["#41", "結果已發出 / OA 系統流程審批", "8,275", "2026.10.15", "合格", "", "無需復檢", "D4a", "合格", "", "", ""], ["#42", "結果已發出 / OA 系統流程審批", "8,040", "2026.10.20", "合格", "", "", "", "", "", "", "汕尾"], ["#43", "結果已發出 / OA 系統流程審批", "8,368", "2026.10.23", "合格", "", "", "", "", "", "", "汕尾"], ["#44", "結果已發出 / OA 系統流程審批", "4,234", "2026.10.24", "合格", "", "", "", "", "", "", "汕尾"], ["#45", "結果已發出 / OA 系統流程審批", "8,008", "2026.10.24", "合格", "", "", "", "", "", "", "汕尾"], ["#46", "結果已發出 / OA 系統流程審批", "4,197", "2026.10.25", "合格", "", "", "", "", "", "", "汕尾"], ["#47", "結果已發出 / OA 系統流程審批", "8,379", "2026.10.26", "合格", "", "", "", "", "", "", "汕尾"], ["#48", "結果已發出 / OA 系統流程審批", "4,289", "2026.10.27", "合格", "", "", "", "", "", "", "汕尾"], ["#49", "結果已發出 / OA 系統流程審批", "8,641", "2026.10.27", "合格", "", "", "", "", "", "", "汕尾"], ["#50", "結果已發出 / OA 系統流程審批", "8,323", "2026.10.30", "合格", "", "", "", "", "", "", "汕尾"], ["#51", "結果已發出 / OA 系統流程審批", "4,190", "2026.10.31", "合格", "", "", "", "", "", "", "汕尾"], ["#52", "結果已發出 / OA 系統流程審批", "8,809", "2026.11.02", "合格", "", "", "", "", "", "", "汕尾"], ["#53", "測試中", "", "2026.11", "", "", "", "", "", "", "", "汕尾"], ["#54", "測試中", "", "2026.11", "", "", "", "", "", "", "", "汕尾"], ["#55", "測試中", "", "2026.11", "", "", "", "", "", "", "", "汕尾"], ["#56", "測試中", "", "2026.11", "", "", "", "", "", "", "", "汕尾"], ["#57", "測試中", "", "2026.11", "", "", "", "", "", "", "", "汕尾"], ["#58", "測試中", "", "2026.11", "", "", "", "", "", "", "", "汕尾"], ["#59", "測試中", "", "2026.11", "", "", "", "", "", "", "", "汕尾"], ["#60", "測試中", "", "2026.11", "", "", "", "", "", "", "", "汕尾"], ["#61", "測試中", "", "2026.11", "", "", "", "", "", "", "", "汕尾"], ["#62", "測試中", "", "2026.11", "", "", "", "", "", "", "", "汕尾"], ["#63", "測試中", "", "2026.11", "", "", "", "", "", "", "", "汕尾"], ["#64", "測試中", "", "2026.11", "", "", "", "", "", "", "", "汕尾"], ["#65", "測試中", "", "2026.11", "", "", "", "", "", "", "", "汕尾"], ["#66", "測試中", "", "2026.11", "", "", "", "", "", "", "", "汕尾"], ["#67", "測試中", "", "2026.11", "", "", "", "", "", "", "", "汕尾"], ["#68", "測試中", "", "2026.11", "", "", "", "", "", "", "", "汕尾"], ["#69", "測試中", "", "2026.11", "", "", "", "", "", "", "", "汕尾"], ["#70", "測試中", "", "2026.11", "", "", "", "", "", "", "", "汕尾"], ["#71", "測試中", "", "2026.11", "", "", "", "", "", "", "", "汕尾"], ["#72", "測試中", "", "2026.11", "", "", "", "", "", "", "", "汕尾"]],note:"#1、#2 經檢測滿足機制砂指標後改變用途；#3 起應用於 D3a / D4a 區吹填。"};
+const T3031=[{"src": "肇慶星源", "rows": [["#1", "2025/7/29", "歸檔", "合格", "", "", "合格", "已回覆", "知悉"], ["#2", "2025/7/29", "歸檔", "合格", "", "", "合格", "已回覆", "知悉"], ["#3", "2025/7/29", "歸檔", "合格", "", "", "合格", "已回覆", "知悉"], ["#4", "2026/1/5", "歸檔", "合格", "", "", "合格", "已回覆", "知悉"], ["#5", "2026/1/5", "歸檔", "未合格", "含泥量", "雙檢完成", "合格", "已回覆", "知悉"], ["#6", "2026/1/19", "歸檔", "未合格", "含泥量", "雙檢完成", "合格", "已回覆", "知悉"], ["#7", "2026/1/19", "歸檔", "合格", "", "", "合格", "已回覆", "知悉"], ["#8", "2026/1/19", "歸檔", "合格", "", "", "合格", "已回覆", "知悉"], ["#9", "2026/1/19", "歸檔", "合格", "", "", "合格", "已回覆", "知悉"], ["#10", "2026/3/4", "復檢結果通過 / OA 系統流程審批", "未合格", "含泥量", "雙檢完成", "", "", ""], ["#11", "2026/3/4", "復檢結果通過 / OA 系統流程審批", "未合格", "含泥量", "雙檢完成", "", "", ""], ["#12", "2026/3/4", "復檢結果通過 / OA 系統流程審批", "未合格", "含泥量", "雙檢完成", "", "", ""], ["#13", "2026/3/4", "復檢結果通過 / OA 系統流程審批", "未合格", "含泥量", "雙檢完成", "", "", ""], ["#14", "2026/3/13", "歸檔", "合格", "", "", "合格", "已回覆", "知悉"], ["#15", "2026/3/13", "歸檔", "合格", "", "", "合格", "已回覆", "知悉"], ["#16", "2026/3/13", "歸檔", "合格", "", "", "合格", "已回覆", "知悉"], ["#17", "2026/3/13", "歸檔", "合格", "", "", "合格", "已回覆", "知悉"], ["#18", "2026/3/13", "歸檔", "合格", "", "", "合格", "已回覆", "知悉"], ["#19", "2026/7/6", "歸檔", "合格", "", "", "合格", "已回覆", "知悉"], ["#20", "2026/7/6", "歸檔", "合格", "", "", "合格", "已回覆", "知悉"], ["#21", "2026/7/6", "歸檔", "合格", "", "", "合格", "已回覆", "知悉"], ["#22", "2026/7/6", "歸檔", "合格", "", "", "合格", "已回覆", "知悉"], ["#23", "2026/7/6", "歸檔", "合格", "", "", "合格", "已回覆", "知悉"]]}, {"src": "廣西洋達（澳暉）", "rows": [["#1", "2025/8/4", "結果已發出 / OA 系統流程審批", "合格", "", "", "合格", "已回覆", ""], ["#2", "2025/8/4", "結果已發出 / OA 系統流程審批", "合格", "", "", "合格", "已回覆", ""], ["#3", "2025/8/4", "結果已發出 / OA 系統流程審批", "合格", "", "", "合格", "已回覆", ""], ["#4", "2025/11/10", "歸檔", "合格", "", "", "合格", "已回覆", "知悉"], ["#5", "2025/11/10", "歸檔", "合格", "", "", "合格", "已回覆", "知悉"], ["#6", "2025/11/10", "歸檔", "合格", "", "", "合格", "已回覆", "知悉"]]}, {"src": "城投奕達", "rows": [["#1", "2025/8/21", "歸檔", "合格", "", "", "合格", "已回覆", "知悉"], ["#2", "2025/8/21", "歸檔", "合格", "", "", "合格", "已回覆", ""], ["#3", "2025/8/21", "歸檔", "合格", "", "", "合格", "已回覆", "知悉"], ["#4", "2025/11/6", "歸檔", "合格", "", "", "合格", "已回覆", "知悉"], ["#5", "2025/11/6", "歸檔", "未合格", "含泥量", "後續停止供應", "", "", "知悉"], ["#6", "2025/11/6", "歸檔", "合格", "", "", "", "", "知悉"]]}, {"src": "新會泰盛", "rows": [["#1", "2025/11/21", "歸檔", "不合格", "含泥量", "拒收", "不合格", "", ""], ["#2", "2025/11/21", "歸檔", "合格", "", "", "合格", "已回覆", "知悉"], ["#3", "2025/11/21", "歸檔", "合格", "", "", "合格", "已回覆", "知悉"], ["#4", "2026/4/27", "歸檔", "合格", "", "", "合格", "已回覆", "知悉"], ["#5", "2026/4/27", "歸檔", "合格", "", "", "合格", "已回覆", "知悉"], ["#6", "2026/4/27", "歸檔", "合格", "", "", "合格", "已回覆", "知悉"]]}, {"src": "香港九龍", "rows": [["#1", "2026/1/30", "歸檔", "合格", "", "", "合格", "已回覆", "知悉"], ["#2", "2026/1/30", "歸檔", "合格", "", "", "合格", "已回覆", "知悉"]]}, {"src": "德慶龍睿", "rows": [["#1", "2026/2/5", "歸檔", "合格", "", "", "合格", "已回覆", "知悉"], ["#2", "2026/2/5", "歸檔", "合格", "", "", "合格", "已回覆", "知悉"], ["#3", "2026/2/5", "歸檔", "合格", "", "", "合格", "已回覆", "知悉"]]}, {"src": "肇慶星建", "rows": [["#1", "2026/4/22", "歸檔", "合格", "", "", "合格", "已回覆", "知悉"], ["#2", "2026/4/22", "歸檔", "合格", "", "", "合格", "已回覆", "知悉"], ["#3", "2026/4/22", "歸檔", "合格", "", "", "合格", "已回覆", "知悉"]]}, {"src": "清遠持恆", "rows": [["#1", "2025/12/18", "歸檔", "合格", "", "", "合格", "已回覆", "知悉"], ["#2", "2025/12/18", "歸檔", "合格", "", "", "合格", "已回覆", "知悉"], ["#3", "2025/12/18", "歸檔", "合格", "", "", "合格", "已回覆", "知悉"], ["#4", "2026/1/21", "歸檔", "合格", "", "", "合格", "已回覆", "知悉"], ["#5", "2026/1/21", "歸檔", "合格", "", "", "合格", "已回覆", "知悉"], ["#6", "2026/1/21", "歸檔", "合格", "", "", "合格", "已回覆", "知悉"], ["#7", "2026/2/20", "歸檔", "合格", "", "", "合格", "已回覆", "知悉"], ["#8", "2026/2/20", "歸檔", "合格", "", "", "合格", "已回覆", "知悉"], ["#9", "2026/2/20", "歸檔", "合格", "", "", "合格", "已回覆", "知悉"], ["#10", "2026/2/20", "歸檔", "合格", "", "", "合格", "已回覆", "知悉"], ["#11", "2026/4/24", "歸檔", "合格", "", "", "合格", "已回覆", "知悉"], ["#12", "2026/4/24", "歸檔", "合格", "", "", "合格", "已回覆", "知悉"], ["#13", "2026/4/24", "歸檔", "合格", "", "", "合格", "已回覆", "知悉"], ["#14", "2026/4/24", "歸檔", "合格", "", "", "合格", "已回覆", "知悉"], ["#15", "2026/4/24", "歸檔", "合格", "", "", "合格", "已回覆", "知悉"], ["#16", "2026/5/28", "歸檔", "合格", "", "", "合格", "已回覆", "知悉"], ["#17", "2026/5/28", "歸檔", "合格", "", "", "合格", "已回覆", "知悉"], ["#18", "2026/5/28", "歸檔", "合格", "", "", "合格", "已回覆", "知悉"], ["#19", "2026/5/28", "歸檔", "合格", "", "", "合格", "已回覆", "知悉"], ["#20", "2026/6/18", "歸檔", "合格", "", "", "合格", "已回覆", "知悉"], ["#21", "2026/6/18", "歸檔", "合格", "", "", "合格", "已回覆", "知悉"], ["#22", "2026/6/18", "歸檔", "合格", "", "", "合格", "已回覆", "知悉"], ["#23", "2026/6/18", "歸檔", "合格", "", "", "合格", "已回覆", "知悉"], ["#24", "2026/7/20", "復檢結果通過 / OA 系統流程審批", "未合格", "含泥量", "雙檢完成", "", "", ""], ["#25", "2026/7/20", "復檢結果通過 / OA 系統流程審批", "未合格", "含泥量", "雙檢完成", "", "", ""], ["#26", "2026/8/10", "結果已發出 / OA 系統流程審批", "合格", "", "", "", "", ""], ["#27", "2026/8/10", "結果已發出 / OA 系統流程審批", "合格", "", "", "", "", ""], ["#28", "2026/8/10", "結果已發出 / OA 系統流程審批", "合格", "", "", "", "", ""], ["#29", "2026/9/23", "測試中", "", "", "", "", "", ""], ["#30", "2026/9/23", "測試中", "", "", "", "", "", ""], ["#31", "2026/9/23", "測試中", "", "", "", "", "", ""], ["#32", "2026/9/23", "結果已發出 / OA 系統流程審批", "合格", "", "", "", "", ""], ["#33", "2026/9/23", "結果已發出 / OA 系統流程審批", "合格", "", "", "", "", ""]]}];
+const T3031_STAT={"n": 82, "bad": "4.9%"};
+const T3032=[["#1~#20", 10.74, "2025.8 / 2025.11", "歸檔", "4 個不合格", "含泥量", "", "南堤堰", "合格", "已回覆", "知悉 / 有條件接受"], ["#21~#40", 13.75, "2025.11 / 2025.12", "歸檔", "2 個不合格", "含泥量", "無需復檢", "南堤堰", "合格", "已回覆", "知悉 / 有條件接受"], ["#41~#60", 17.1, "2025.12", "歸檔", "1 個不合格", "含泥量", "無需復檢", "南堤堰", "合格", "已回覆", "知悉 / 有條件接受"], ["#61~#80", 12.03, "2026.1", "歸檔", "合格", "", "無需復檢", "南堤堰", "合格", "已回覆", "知悉"], ["#81~#100", 11.07, "2026.1", "歸檔", "合格", "", "無需復檢", "南堤堰", "合格", "已回覆", "知悉"], ["#101~#120", 11.22, "2026.2", "歸檔", "合格", "", "無需復檢", "南堤堰、水道", "合格", "已回覆", "知悉"], ["#121~#140", 11.59, "2026.2 / 2026.3", "歸檔", "合格", "", "無需復檢", "南堤堰、水道", "合格", "已回覆", "知悉"], ["#141~#160", 12.53, "2026.3", "歸檔", "合格", "最大粒徑", "無需復檢", "南堤堰、水道", "合格", "已回覆", "知悉 / 有條件接受"], ["#161~#180", 9.5, "2026.3", "歸檔", "1 個不合格", "含泥量", "無需復檢", "南堤堰、水道", "合格", "已回覆", "知悉 / 有條件接受"], ["#181~#200", 9.44, "2026.4", "歸檔", "合格", "最大粒徑", "無需復檢", "南北堤堰、水道、D 區", "合格", "已回覆", "知悉"], ["#201~#220", 11.47, "2026.4", "歸檔", "合格", "內摩擦角", "無需復檢", "北堤堰、水道、D 區", "合格", "已回覆", "知悉"], ["#221~#240", 10.7, "2026.5", "歸檔", "合格", "", "無需復檢", "北堤堰、水道、D 區", "合格", "已回覆", "知悉"], ["#241~#260", 14.91, "2026.5", "歸檔", "合格", "最大粒徑", "無需復檢", "北堤堰、水道、D 區", "合格", "已回覆", "知悉"], ["#261~#280", 15.12, "2026.6", "歸檔", "合格", "最大粒徑", "無需復檢", "北堤堰、水道、D 區", "合格", "已回覆", "知悉"], ["#281~#300", 18.72, "2026.7", "歸檔", "3 個不合格", "含泥量", "無需復檢", "北堤堰、水道、D 區", "合格", "已回覆", ""], ["#301~#320", 20.25, "2026.8", "結果已發出 / OA 系統流程審批", "合格", "最大粒徑", "無需復檢", "北堤堰、水道、D 區", "合格", "已回覆", ""], ["#321~#340", 18.08, "2026.8", "結果已發出 / OA 系統流程審批", "合格", "最大粒徑", "無需復檢", "北堤堰、水道、D 區", "合格", "已回覆", ""], ["#341~#360", 12.87, "2026.8", "結果已發出 / OA 系統流程審批", "12 個不合格", "含泥量", "無需復檢", "北堤堰、水道、D 區", "合格", "已回覆", ""], ["#361~#380", 10.21, "2026.9", "結果已發出 / OA 系統流程審批", "5 個不合格", "含泥量", "無需復檢", "北堤堰、水道、D 區", "合格", "已回覆", ""], ["#381~#390", 6.83, "2026.9", "結果已發出 / OA 系統流程審批", "合格", "", "無需復檢", "南堤堰", "合格", "已回覆", ""], ["#391~#400", 5.85, "2026.9", "結果已發出 / OA 系統流程審批", "合格", "", "無需復檢", "北堤堰、水道、D 區", "合格", "已回覆", ""], ["#401~#417", 9.9, "2026.9", "結果已發出 / OA 系統流程審批", "合格", "", "無需復檢", "北堤堰、水道、D 區", "合格", "已回覆", ""], ["#418~#438", "", "2026.9 / 2026.10", "測試中", "", "", "", "", "", "", ""], ["#439~#453", "", "2026.10", "測試中", "", "", "", "", "", "", ""], ["#454~#467", "", "2026.10", "結果已發出 / OA 系統流程審批", "合格", "", "無需復檢", "", "合格", "", ""], ["#468~#510", "", "2026.10", "測試中", "", "", "", "", "", "", ""]];
+const T3032_STAT={"n": 510, "badClay": 28, "badClayPct": "5.5%", "badSize": 13, "badSizePct": "2.5%", "sum": "273.88"};
+const T304=[["1", "閉合", 600, "2026.6.11~2026.6.27", "6", "合格", "無需復檢", "南堤堰", "合格", "香港亞明", "已復核", "有條件接受"], ["2", "結果已發出 / OA 系統流程審批", 600, "2026.7.13~2026.8.7", "6", "合格", "無需復檢", "南堤堰", "", "香港亞明", "待復核", ""], ["3", "測試中", 660, "2026.8.8~2026.8.20", "7（完成 4 根）", "", "", "南堤堰", "", "香港亞明", "待復核", ""], ["4", "結果已發出 / OA 系統流程審批", 600, "2026.8.21~2026.8.28", "6（完成 6 根）", "合格", "", "南堤堰", "", "廣東基礎", "待復核", ""], ["5", "測試中", 685, "", "7（完成 0 根）", "", "", "南堤堰", "", "廣東基礎", "待復核", ""], ["6", "測試中", 600, "", "6（完成 3 根）", "", "", "D區", "", "香港亞明", "待復核", ""]];
+const T305={cum:"254.6",rows:[["#1", "儀征榮川", "歸檔", 3.4, "2025.8.6", "", "合格", "", "無需復檢", "南堤堰", "合格", "已回覆", "有條件接受"], ["#2", "儀征榮川", "歸檔", 4.7, "2025.8.15", "", "合格", "", "無需復檢", "南堤堰", "合格", "已回覆", "知悉"], ["#3", "儀征榮川", "歸檔", 5.2, "2025.8.28", "", "合格", "", "無需復檢", "南堤堰", "合格", "已回覆", "知悉"], ["#4 & #5", "儀征榮川", "歸檔", 8, "2025.8.28", 10, "合格", "", "無需復檢", "南堤堰", "合格", "已回覆", "知悉"], ["#6", "儀征榮川", "歸檔", 5.3, "2025.8.28", "", "合格", "", "無需復檢", "南堤堰", "合格", "已回覆", "知悉"], ["#7", "儀征榮川", "歸檔", 40.1, "2025.9.17", 42, "合格", "", "無需復檢", "南北堤堰、水道", "合格", "已回覆", "知悉"], ["#8", "儀征榮川", "歸檔", 89.7, "2025.12.1", 92, "合格", "", "無需復檢", "南北堤堰、水道", "合格", "已回覆", "知悉"], ["#9（第一部分 #172~#221）", "儀征榮川", "復檢結果通過 / OA 系統流程審批", 98.2, "2026.6.9", 50, "1 個指標未合格", "#201 緯向斷裂強力", "雙檢完成", "北堤堰、水道", "滿足要求", "已回覆", "知悉 / 有條件接受"], ["#9（第二部分 #222~#271）", "儀征榮川", "測試中", 98.2, "2026.8.25", 50, "", "", "", "北堤堰、水道", "", "", ""], ["#10（陸域 D 區）", "儀征榮川", "測試中", 4.1, "2026.10.5", "", "", "", "", "陸域 D 區", "", "", ""], ["#11（陸域 D 區）", "儀征榮川", "測試中", 2, "2026.10.9", "", "", "", "", "陸域 D 區", "", "", "10"], ["#12（陸域 D 區）", "儀征榮川", "測試中", 3.9, "2026.10.15", "", "", "", "", "陸域 D 區", "", "", ""], ["#13（陸域 D 區）", "儀征榮川", "測試中", 1.9, "2026.10.30", "", "", "", "", "陸域 D 區", "", "", ""], ["#14（陸域 D 區）", "儀征榮川", "測試中", 12.8, "2026.11.3", "", "", "", "", "陸域 D 區", "", "", "15"]]};
+const PB_D=[["8/3", 675], ["8/5", 1308], ["8/6", 2239], ["8/7", 2860], ["8/8", 3125], ["8/9", 3225], ["8/10", 1405], ["8/11", 2610], ["8/12", 2370], ["8/13", 1715], ["8/14", 1082], ["8/15", 1147], ["8/16", 2603], ["8/17", 1429], ["8/18", 911], ["8/19", 898], ["8/20", 1790], ["8/21", 2182], ["8/22", 2909], ["8/23", 1875], ["8/24", 1313], ["8/25", 3099], ["8/26", 1092], ["8/27", 2491], ["8/28", 320], ["8/29", 210], ["8/30", 2808], ["8/31", 1568], ["9/1", 2963], ["9/2", 1292], ["9/3", 1466], ["9/4", 2162], ["9/5", 3895], ["9/6", 3330], ["9/7", 1602], ["9/8", 4256], ["9/9", 1829], ["9/10", 3603], ["9/11", 3178], ["9/12", 4349], ["9/13", 3166], ["9/14", 3150], ["9/15", 2822], ["9/16", 1289], ["9/17", 927], ["9/18", 3614], ["9/19", 3260], ["9/20", 3981], ["9/21", 3702], ["9/22", 3330], ["9/23", 3046], ["9/24", 2352], ["9/27", 1651], ["10/1", 2923], ["10/2", 3877], ["10/3", 1977], ["10/4", 3318], ["10/5", 3558], ["10/6", 1427], ["10/7", 1149], ["10/8", 1961], ["10/9", 1621], ["10/10", 1172], ["10/11", 5880], ["10/12", 6243], ["10/13", 6381], ["10/14", 6533], ["10/15", 11610], ["10/16", 289], ["10/17", 327], ["10/18", 257], ["10/20", 588], ["10/21", 1817], ["10/22", 606], ["10/23", 851], ["10/24", 1277], ["10/25", 4198], ["10/26", 3168], ["10/27", 200], ["11/3", 544], ["11/4", 1296], ["11/5", 1173], ["11/6", 1454], ["11/7", 1343], ["11/8", 1283], ["11/9", 979], ["11/10", 572], ["11/11", 1118], ["11/12", 724], ["11/13", 714], ["11/14", 746], ["11/16", 503], ["11/17", 98], ["11/22", 228], ["11/23", 170]];
+const PB_M=[["2026.5.16~5.31", 6492], ["6 月", 13327], ["7 月", 37408], ["8 月", 51730], ["9 月", 80490], ["10 月（1–31 日）", 73208], ["11 月（1–24 日）", 12945]];
+const PB_ZONE=[["南堤堰", 25673], ["北堤堰", 11127], ["D1", 14080], ["D2", 8913], ["D3a", 124148], ["D3b", 13916], ["D4a", 77743]];
+const PB_SUB=[["南堤堰", 11513, 14160], ["北堤堰", 5495, 5632], ["D2", 3826, 5087], ["D3a", 60405, 47328], ["D3b", 697, 776], ["D4a", 28855, 28656]];
+const PB_ACC=[["2026/7/9", "南堤堰", 1085, 100], ["2026/7/13", "南堤堰", 1250, 136], ["2026/7/20", "南堤堰", 3307, 335], ["2026/7/21", "南堤堰", 1025, 107], ["2026/8/12", "D3a", 18611, 843], ["累計", "南堤堰", 6667, 678], ["累計", "D3a", 1800, 200], ["累計", "D4a", 8147, 241]];
+const SS_D=[["9/26", 200], ["9/27", 1100], ["9/28", 1600], ["9/29", 5000], ["9/30", 6300], ["10/1", 1200], ["10/2", 2500], ["10/3", 1800], ["10/4", 2400], ["10/5", 2500], ["10/6", 1500], ["10/7", 1800], ["10/8", 1800], ["10/9", 1400], ["10/10", 2200], ["10/11", 500], ["10/14", 5200], ["10/15", 2900], ["10/16", 1300], ["10/17", 1600], ["10/18", 2000], ["10/19", 2400], ["10/20", 3700], ["10/21", 3500], ["10/22", 2400], ["10/23", 2500], ["10/24", 2500], ["10/25", 3800], ["10/26", 3000], ["11/3", 800], ["11/4", 800], ["11/5", 800], ["11/6", 5800], ["11/7", 1000], ["11/3", 1000], ["11/4", 800], ["11/5", 1200], ["11/6", 8500], ["11/7", 9400], ["11/8", 1200], ["11/9", 900], ["11/10", 9000], ["11/11", 5200], ["11/12", 1000], ["11/13", 10000], ["11/14", 2200], ["11/15", 600], ["11/16", 9200], ["11/17", 7000], ["11/18", 3000], ["11/19", 4200], ["11/20", 5500], ["11/21", 10600]];
+const SS_BLK=[["截止 2026/8/2（開始累計）", 0, 0, 56582, 0, 9725, 5220, 0, 0], ["截止 2026/8/19（期間合計）", 0, 0, 16538, 0, 8229, 2315, 0, 0], ["截止 2026/9/26（期間合計）", 0, 10287, 34966, 6935, 25527, 5094, 0, 0], ["截止 2026/10/31（期間合計）", 17791, 0, 17729, 19129, 27096, 0, 0, 0], ["月度（目前累計）", 17791, 10287, 125815, 26064, 70577, 12629, 0, 0], ["估算累計", 31291, 26087, 125815, 31764, 70577, 12629, 55500, 0]];
+const SS_EST=[["D1", 31291], ["D2", 26087], ["D3a", 125815], ["D3b", 31764], ["D4a", 70577], ["D4b", 12629], ["C1", 55500]];
+const MS_D=[["9/26", 0], ["9/27", 4100], ["9/28", 1700], ["9/29", 12000], ["9/30", 9000], ["10/1", 8700], ["10/2", 10500], ["10/3", 1000], ["10/4", 9000], ["10/5", 13000], ["10/6", 9800], ["10/7", 12600], ["10/8", 6900], ["10/9", 2700], ["10/10", 12000], ["10/11", 14000], ["10/12", 9600], ["10/13", 17000], ["10/14", 12900], ["10/15", 18500], ["10/16", 22800], ["10/17", 16200], ["10/18", 8000], ["10/19", 7800], ["10/20", 10300], ["10/21", 19200], ["10/22", 15200], ["10/23", 14700], ["10/24", 2400], ["10/25", 400], ["10/26", 7000], ["10/31", 21100], ["11/1", 18800], ["11/2", 13000], ["11/3", 16000], ["11/4", 16400], ["11/5", 13000], ["11/6", 8000], ["11/7", 9000], ["11/2", 13000], ["11/3", 20000], ["11/4", 21100], ["11/5", 16600], ["11/6", 9200], ["11/7", 5100], ["11/8", 20800], ["11/9", 18700], ["11/10", 8000], ["11/11", 3800], ["11/12", 16100], ["11/13", 7000], ["11/14", 5800], ["11/15", 19000], ["11/16", 3500], ["11/17", 14000], ["11/18", 19500], ["11/19", 12700], ["11/20", 16700], ["11/21", 11500]];
+const MS_BLK=[["截止 2026/8/2（開始累計）", 114232, 37686, 279862, 65380, 64238, 46760, 0, 0], ["截止 2026/8/19（期間合計）", 90050, 14936, 16510, 4180, 44046, 842, 0, 0], ["截止 2026/9/26（期間合計）", 42866, 11502, 1282, 844, 24298, 0, 0, 0], ["截止 2026/10/31（期間合計）", 10946, 0, 866, 21918, 30430, 0, 134120, 101414], ["月度（目前累計）", 258094, 64124, 298520, 92322, 163012, 47602, 134120, 101414], ["估算累計", 270694, 79624, 298520, 98222, 163012, 47602, 189620, 313914]];
+const MS_EST=[["D1", 270694], ["D2", 79624], ["D3a", 298520], ["D3b", 98222], ["D4a", 163012], ["D4b", 47602], ["C1", 189620], ["C2", 313914]];
+const MP_TOTAL="10,380";
+const MP_M=[["2026.3.23~3.31", 78], ["4 月", 350], ["5 月", 365], ["6 月", 939], ["7 月", 1371], ["8 月", 3064]];
+const MP_D=[["9/1", 98], ["9/2", 112], ["9/3", 113], ["9/4", 121], ["9/5", 140], ["9/6", 124], ["9/7", 111], ["9/8", 94], ["9/9", 94], ["9/10", 107], ["9/11", 87], ["9/12", 97], ["9/13", 94], ["9/14", 112], ["9/15", 116], ["9/16", 89], ["9/18", 96], ["9/19", 89], ["9/20", 78], ["9/21", 58], ["9/22", 99], ["9/23", 115], ["9/24", 110], ["9/25", 56], ["9/26", 14], ["9/27", 67], ["9/28", 83], ["9/29", 49], ["10/1", 40], ["10/2", 107], ["10/3", 88], ["10/4", 106], ["10/5", 97], ["10/6", 91], ["10/7", 72], ["10/9", 49], ["10/10", 60], ["10/11", 78], ["10/12", 46], ["10/13", 57], ["10/14", 67], ["10/15", 68], ["10/16", 25], ["10/17", 33], ["10/18", 37], ["10/19", 39], ["10/20", 41], ["10/21", 42], ["10/22", 45], ["10/23", 38], ["10/24", 33], ["10/25", 43], ["10/26", 47], ["10/27", 30], ["10/28", 10], ["10/29", 19], ["10/30", 20], ["10/31", 22], ["11/1", 27], ["11/2", 13]];
+const MP_DET=[["9/1", 0, 28, 14], ["9/2", 56, 45, 11], ["9/3", 60, 38, 15], ["9/4", 57, 35, 29], ["9/5", 0, 46, 45], ["9/6", 32, 58, 34], ["9/7", 24, 59, 28], ["9/8", 21, 47, 26], ["9/9", 23, 54, 17], ["9/10", 13, 65, 29], ["9/11", 26, 34, 27], ["9/12", 30, 45, 22], ["9/13", 35, 40, 19], ["9/14", 38, 0, 25], ["9/15", 45, 48, 23], ["9/16", 22, 52, 15], ["9/18", 25, 65, 0], ["9/19", 0, 66, 18], ["9/20", 0, 51, 20], ["9/21", 0, 38, 0], ["9/22", 15, 62, 22], ["9/23", 21, 80, 14], ["9/24", 20, 64, 26], ["9/25", 0, 37, 19], ["9/26", 0, 11, 0], ["9/27", 0, 0, 17], ["9/28", 0, 52, 24], ["9/29", 12, 21, 0], ["10/1", 0, 11, 22], ["10/2", 21, 60, 26], ["10/3", 30, 57, 0], ["10/4", 38, 68, 0], ["10/5", 40, 57, 0], ["10/6", 39, 52, 0], ["10/7", 35, 37, 0], ["10/9", 28, 21, 0], ["10/10", 35, 25, 0], ["10/11", 47, 31, 0], ["10/12", 28, 18, 0], ["10/13", 38, 19, 0], ["10/14", 38, 29, 0], ["10/15", 41, 27, 0], ["10/16", 14, 11, 0], ["10/17", 33, 0, 0], ["10/18", 37, 0, 0], ["10/19", 39, 0, 0], ["10/20", 41, 0, 0], ["10/21", 42, 0, 0], ["10/22", 45, 0, 0], ["10/23", 38, 0, 0], ["10/24", 33, 0, 0], ["10/25", 0, 0, 0], ["10/26", 47, 0, 0], ["10/27", 30, 0, 0], ["10/28", 10, 0, 0], ["10/29", 19, 0, 0], ["10/30", 20, 0, 0], ["10/31", 22, 0, 0], ["11/1", 27, 0, 0], ["11/2", 13, 0, 0]];
+const IN_D=[["7/16", "", "", 40, "", ""], ["8/6", "", "", 510, "", ""], ["8/7", "", "", 1590, "", ""], ["8/8", "", "", 2320, "", ""], ["8/9", "", "", 1180, "", ""], ["8/11", "", "", 1160, "", ""], ["8/12", "", "", 2770, "", ""], ["8/13", "", "", 2760, "", ""], ["8/14", "", "", 2210, "", ""], ["8/15", "", "", 2270, "", ""], ["8/16", "", "", 2630, "", ""], ["8/17", "", "", 1350, "", ""], ["8/26", "", "", 70, "", ""], ["9/2", "", "", 210, "", ""], ["9/3", "", "", 2660, "", ""], ["9/4", "", "", 2580, "", ""], ["9/5", "", "", 2640, "", ""], ["9/6", "", "", 2890, "", ""], ["9/7", "", "", 890, "", ""], ["9/8", "", "", 1990, "", ""], ["9/9", "", "", 1430, "", ""], ["9/10", "", "", 2390, "", ""], ["9/11", "", "", 1730, "", ""], ["9/12", "", "", 3170, "", ""], ["9/13", "", "", 3310, "", ""], ["9/14", "", "", 2790, "", ""], ["9/16", "", "", 2510, "", ""], ["9/17", "", "", 2600, "", ""], ["9/18", "", "", 2220, "", ""], ["9/19", "", "", 1980, "", ""], ["9/20", "", "", 2730, "", ""], ["9/21", "", "", 1990, "", ""], ["9/22", "", "", 1970, "", ""], ["9/23", "", "", 2180, "", ""], ["9/24", "", "", 920, "", ""], ["9/25", "", "", 2360, "", ""], ["9/27", "", "", 4147.2, "", ""], ["9/28", "", "", 3222, "", ""], ["9/29", "", "", 1770, "", ""], ["9/30", "", "", 1300, "", ""], ["10/2", "", "", 2020, "", ""], ["10/4", "", "", 2140, "", ""], ["10/5", "", "", 2220, "", ""], ["10/6", "", "", 1980, "", ""], ["10/9", "", "", 650, "", ""], ["10/10", "", "", 1120, "", ""], ["10/11", "", "", 1090, "", ""], ["10/12", "", "", 1460, "", ""], ["10/13", "", "", 3200, "", ""], ["10/14", "", "", 4111.2, 5.5, ""], ["10/15", "", "", 4924.8, 9.5, ""], ["10/16", "", "", 4567.6, 7.75, ""], ["10/17", "", "", 4270.8, 5.75, ""], ["10/19", "", "", 3680.8, 5.75, ""], ["10/20", "", "", 6304.8, 9.25, ""], ["10/21", "", "", 7156.8, 10.5, ""], ["10/22", "", "", 7156.8, 10.5, ""], ["10/23", "", "", 7156.8, 10.5, ""], ["10/24", "", "", 7156.8, 10.5, ""], ["10/25", "", "", 7156.8, 10.5, ""], ["10/26", "", "", 7156.8, 10.5, ""], ["10/27", "", "", 7156.8, 10.5, ""], ["10/28", "", "", 7156.8, 10.5, ""], ["10/29", "", "", 7156.8, 10.5, ""], ["10/30", "", "", 7156.8, 10.5, ""], ["10/31", "", "", 7156.8, 10.5, ""], ["11/2", "", "", 7156.8, 10.5, ""], ["11/3", "", "", 7156.8, 10.5, ""], ["11/4", "", "", 7156.8, 10.5, ""], ["11/5", "", "", 7156.8, 10.5, ""], ["11/6", "", "", 7156.8, 10.5, ""], ["11/7", "", "", 7156.8, 10.5, ""], ["11/8", "", "", 7156.8, 10.5, ""], ["11/9", "", "", 7156.8, 10.5, ""], ["11/10", "", "", 7156.8, 10.5, ""], ["11/11", "", "", 7156.8, 10.5, ""], ["11/12", "", "", 7156.8, 10.5, ""], ["11/13", "", "", 7156.8, 10.5, ""], ["11/16", "", "", 7156.8, 10.5, ""], ["11/17", "", "", 7156.8, 10.5, ""], ["11/18", "", "", 4260, 6.25, ""], ["11/19", "", "", 7156.8, 10.5, ""], ["11/20", "", "", 2556, 3.75, ""], ["11/22", "", "", 7156.8, 10.5, ""], ["11/23", "", "", 7156.8, 10.5, ""], ["11/24", "", "", 7156.8, 10.5, ""]];
+/*<<<END:A>>>*/
+/*<<<BLOCK:RAW>>>*/
+const RAW_PB=[["2026.5.16~5.31", "—", "—", "—", "—", "—", "—", "—", "—", "—", "—", "—", "—", "—", "—", "—", "—", 6492, "月度匯總行"], ["2026.6.1~6.30", "—", "—", "—", "—", "—", "—", "—", "—", "—", "—", "—", "—", "—", "—", "—", "—", 13327, "月度匯總行"], ["2026.7.1~7.31", "—", "—", "—", "—", "—", "—", "—", "—", "—", "—", "—", "—", "—", "—", "—", "—", 37408, "月度匯總行"], ["8/3", 0, 0, 0, 0, 0, 0, 0, 0, 445, 230, 0, 0, 0, 0, 445, 230, 675, ""], ["8/4", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, ""], ["8/5", 0, 0, 0, 0, 0, 0, 0, 0, 1308, 0, 0, 0, 0, 0, 1308, 0, 1308, ""], ["8/6", 0, 0, 0, 0, 0, 0, 0, 0, 1440, 242, 0, 0, 0, 557, 1440, 799, 2239, ""], ["8/7", 0, 0, 0, 0, 0, 0, 0, 0, 1120, 0, 0, 0, 271, 1469, 1391, 1469, 2860, ""], ["8/8", 0, 0, 0, 0, 0, 0, 0, 0, 1157, 822, 0, 0, 608, 538, 1765, 1360, 3125, ""], ["8/9", 0, 0, 0, 0, 0, 0, 0, 0, 1468, 722, 0, 0, 560, 475, 2028, 1197, 3225, ""], ["8/10", 0, 0, 0, 0, 0, 0, 0, 0, 646, 110, 0, 0, 529, 120, 1175, 230, 1405, ""], ["8/11", 0, 0, 0, 0, 0, 0, 0, 0, 1286, 618, 0, 0, 706, 0, 1992, 618, 2610, ""], ["8/12", 0, 0, 0, 0, 0, 0, 0, 0, 1579, 616, 0, 0, 175, 0, 1754, 616, 2370, ""], ["8/13", 0, 0, 0, 0, 0, 0, 0, 0, 910, 387, 0, 0, 418, 0, 1328, 387, 1715, ""], ["8/14", 0, 0, 0, 0, 0, 0, 0, 0, 114, 204, 0, 0, 339, 425, 453, 629, 1082, ""], ["8/15", 0, 0, 0, 0, 0, 0, 0, 0, 0, 291, 0, 0, 218, 638, 218, 929, 1147, ""], ["8/16", 0, 0, 0, 0, 0, 0, 0, 0, 621, 637, 0, 0, 339, 1006, 960, 1643, 2603, ""], ["8/17", 0, 0, 0, 0, 0, 0, 0, 0, 893, 232, 0, 0, 0, 304, 893, 536, 1429, ""], ["8/18", 0, 0, 0, 0, 0, 0, 0, 0, 0, 708, 0, 0, 0, 203, 0, 911, 911, ""], ["8/19", 0, 0, 182, 0, 0, 0, 0, 0, 429, 0, 0, 0, 0, 287, 611, 287, 898, ""], ["8/20", 0, 0, 391, 660, 0, 0, 0, 0, 739, 0, 0, 0, 0, 0, 1130, 660, 1790, ""], ["8/21", 0, 0, 0, 1857, 0, 0, 0, 0, 325, 0, 0, 0, 0, 0, 325, 1857, 2182, ""], ["8/22", 0, 0, 655, 1559, 0, 0, 0, 0, 268, 215, 0, 0, 0, 212, 923, 1986, 2909, ""], ["8/23", 0, 0, 881, 632, 0, 0, 0, 0, 362, 0, 0, 0, 0, 0, 1243, 632, 1875, ""], ["8/24", 0, 0, 268, 0, 0, 0, 0, 0, 0, 215, 0, 0, 420, 410, 688, 625, 1313, ""], ["8/25", 0, 0, 1404, 0, 0, 0, 0, 0, 0, 0, 0, 0, 757, 938, 2161, 938, 3099, ""], ["8/26", 0, 0, 410, 0, 0, 0, 0, 0, 0, 0, 0, 0, 363, 319, 773, 319, 1092, ""], ["8/27", 0, 0, 762, 515, 0, 0, 0, 0, 0, 471, 0, 0, 702, 41, 1464, 1027, 2491, ""], ["8/28", 0, 0, 102, 0, 0, 0, 0, 0, 0, 0, 0, 0, 218, 0, 320, 0, 320, ""], ["8/29", 0, 0, 0, 0, 0, 0, 0, 0, 0, 210, 0, 0, 0, 0, 0, 210, 210, ""], ["8/30", 0, 0, 0, 0, 0, 0, 0, 0, 1572, 1236, 0, 0, 0, 0, 1572, 1236, 2808, ""], ["8/31", 0, 0, 0, 0, 0, 0, 0, 0, 911, 657, 0, 0, 0, 0, 911, 657, 1568, ""], ["9/1", 0, 205, 124, 93, 0, 0, 0, 0, 1593, 948, 0, 0, 0, 0, 1717, 1246, 2963, ""], ["9/2", 0, 472, 0, 0, 0, 0, 0, 0, 0, 820, 0, 0, 0, 0, 0, 1292, 1292, ""], ["9/3", 0, 661, 0, 0, 0, 0, 0, 0, 805, 0, 0, 0, 0, 0, 805, 661, 1466, ""], ["9/4", 840, 755, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 567, 0, 1407, 755, 2162, ""], ["9/5", 579, 0, 0, 0, 0, 0, 0, 0, 678, 558, 0, 0, 1134, 946, 2391, 1504, 3895, ""], ["9/6", 0, 0, 0, 0, 0, 0, 0, 0, 0, 616, 0, 0, 1597, 1117, 1597, 1733, 3330, ""], ["9/7", 0, 0, 0, 0, 0, 0, 0, 96, 225, 704, 0, 0, 337, 240, 562, 1040, 1602, ""], ["9/8", 0, 0, 0, 0, 0, 0, 1466, 1930, 860, 0, 0, 0, 0, 0, 2326, 1930, 4256, ""], ["9/9", 0, 0, 0, 0, 0, 0, 951, 750, 0, 0, 0, 0, 128, 0, 1079, 750, 1829, ""], ["9/10", 0, 0, 0, 0, 0, 0, 561, 0, 0, 394, 0, 110, 1475, 1063, 2036, 1567, 3603, ""], ["9/11", 0, 0, 0, 0, 0, 0, 0, 0, 1578, 424, 0, 399, 274, 503, 1852, 1326, 3178, ""], ["9/12", 0, 0, 140, 56, 0, 0, 0, 0, 2675, 1478, 0, 0, 0, 0, 2815, 1534, 4349, ""], ["9/13", 0, 0, 176, 260, 0, 0, 0, 0, 1051, 1679, 0, 0, 0, 0, 1227, 1939, 3166, ""], ["9/14", 0, 0, 0, 0, 0, 0, 0, 0, 1701, 1032, 0, 239, 0, 178, 1701, 1449, 3150, ""], ["9/15", 0, 0, 0, 0, 0, 0, 0, 0, 1609, 1153, 0, 28, 0, 32, 1609, 1213, 2822, ""], ["9/16", 0, 0, 0, 0, 0, 0, 0, 0, 0, 1289, 0, 0, 0, 0, 0, 1289, 1289, ""], ["9/17", 0, 0, 0, 0, 0, 0, 0, 0, 0, 108, 87, 0, 315, 417, 402, 525, 927, ""], ["9/18", 0, 0, 0, 0, 0, 0, 0, 0, 312, 0, 0, 0, 1748, 1554, 2060, 1554, 3614, ""], ["9/19", 0, 0, 0, 0, 0, 0, 0, 0, 210, 92, 456, 0, 851, 1651, 1517, 1743, 3260, ""], ["9/20", 0, 0, 0, 0, 0, 0, 0, 0, 1732, 1151, 0, 0, 426, 672, 2158, 1823, 3981, ""], ["9/21", 0, 0, 0, 0, 0, 0, 0, 0, 1833, 1165, 0, 0, 0, 704, 1833, 1869, 3702, ""], ["9/22", 0, 0, 0, 0, 0, 0, 0, 0, 1610, 1151, 0, 0, 0, 569, 1610, 1720, 3330, ""], ["9/23", 0, 776, 0, 0, 0, 0, 680, 222, 0, 170, 0, 0, 1198, 0, 1878, 1168, 3046, ""], ["9/24", 0, 0, 0, 0, 0, 0, 168, 1173, 92, 0, 0, 0, 919, 0, 1179, 1173, 2352, ""], ["9/25", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, ""], ["9/26", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, ""], ["9/27", 0, 0, 0, 0, 0, 0, 0, 872, 581, 198, 0, 0, 0, 0, 581, 1070, 1651, ""], ["10/1", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1306, 0, 1306, 1617, 2923, ""], ["10/2", 0, 0, 0, 0, 0, 0, 0, 0, 0, 460, 0, 0, 2224, 1193, 2224, 1653, 3877, ""], ["10/3", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 622, 1355, 622, 1355, 1977, ""], ["10/4", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1591, 1727, 1591, 1727, 3318, ""], ["10/5", 0, 0, 0, 0, 0, 0, 0, 0, 0, 151, 0, 0, 1981, 1426, 1981, 1577, 3558, ""], ["10/6", 0, 132, 0, 0, 0, 0, 0, 0, 0, 490, 0, 0, 0, 805, 0, 1427, 1427, ""], ["10/7", 0, 382, 0, 0, 0, 0, 0, 0, 665, 0, 0, 0, 0, 102, 665, 484, 1149, ""], ["10/8", 0, 938, 0, 0, 0, 0, 0, 0, 1023, 0, 0, 0, 0, 0, 1023, 938, 1961, ""], ["10/9", 0, 114, 0, 0, 0, 0, 0, 0, 164, 445, 0, 0, 661, 237, 825, 796, 1621, ""], ["10/10", 0, 0, 0, 0, 0, 0, 0, 0, 248, 0, 0, 0, 0, 924, 248, 924, 1172, ""], ["10/11", 0, 0, 0, 0, 0, 0, 0, 0, 1920, 1148, 0, 0, 1247, 1565, 3167, 2713, 5880, ""], ["10/12", 0, 0, 0, 0, 0, 0, 0, 0, 1771, 1174, 0, 0, 1347, 1951, 3118, 3125, 6243, ""], ["10/13", 0, 0, 0, 0, 0, 0, 0, 0, 2513, 706, 0, 0, 724, 2438, 3237, 3144, 6381, ""], ["10/14", 0, 0, 0, 0, 0, 0, 0, 0, 1367, 1280, 0, 0, 1923, 1963, 3290, 3243, 6533, ""], ["10/15", 0, 0, 0, 0, 0, 0, 0, 0, 3405, 1131, 0, 0, 2407, 4667, 5812, 5798, 11610, ""], ["10/16", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 289, 0, 0, 0, 289, 0, 289, ""], ["10/17", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 327, 0, 0, 0, 327, 327, ""], ["10/18", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 257, 0, 0, 0, 257, 0, 257, ""], ["10/19", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, ""], ["10/20", 0, 0, 0, 0, 336, 252, 0, 0, 0, 0, 0, 0, 0, 0, 336, 252, 588, ""], ["10/21", 0, 0, 0, 0, 1388, 429, 0, 0, 0, 0, 0, 0, 0, 0, 1388, 429, 1817, ""], ["10/22", 0, 0, 0, 0, 0, 606, 0, 0, 0, 0, 0, 0, 0, 0, 0, 606, 606, ""], ["10/23", 0, 0, 0, 0, 84, 767, 0, 0, 0, 0, 0, 0, 0, 0, 84, 767, 851, ""], ["10/24", 0, 0, 0, 0, 620, 657, 0, 0, 0, 0, 0, 0, 0, 0, 620, 657, 1277, ""], ["10/25", 0, 0, 0, 0, 2267, 1931, 0, 0, 0, 0, 0, 0, 0, 0, 2267, 1931, 4198, ""], ["10/26", 0, 0, 0, 0, 1735, 1433, 0, 0, 0, 0, 0, 0, 0, 0, 1735, 1433, 3168, ""], ["10/27", 0, 0, 0, 0, 99, 101, 0, 0, 0, 0, 0, 0, 0, 0, 99, 101, 200, ""], ["10/28", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, "承建商安排验收工作"], ["10/29", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, "承建商安排验收工作"], ["10/30", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, "承建商安排验收工作"], ["10/31", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, "承建商安排验收工作"], ["11/1", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, "承建商安排验收工作"], ["11/2", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, "承建商安排验收工作"], ["11/3", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 544, 0, 0, 0, 544, 0, 544, "万为在11月1日开始没有再安排施工，现在只配合完成验收工作"], ["11/4", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1296, 0, 0, 0, 1296, 0, 1296, ""], ["11/5", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1173, 0, 0, 0, 1173, 0, 1173, ""], ["11/6", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1454, 0, 0, 0, 1454, 0, 1454, ""], ["11/7", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1343, 0, 0, 0, 1343, 0, 1343, ""], ["11/8", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1283, 0, 0, 0, 1283, 0, 1283, ""], ["11/9", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 979, 0, 0, 0, 979, 0, 979, ""], ["11/10", 0, 0, 0, 0, 42, 0, 0, 0, 0, 0, 530, 0, 0, 0, 572, 0, 572, ""], ["11/11", 0, 0, 0, 0, 308, 0, 0, 0, 0, 0, 810, 0, 0, 0, 1118, 0, 1118, ""], ["11/12", 0, 0, 0, 0, 216, 0, 0, 0, 0, 0, 508, 0, 0, 0, 724, 0, 724, ""], ["11/13", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 714, 0, 0, 0, 714, 0, 714, ""], ["11/14", 0, 0, 0, 0, 432, 0, 0, 0, 0, 0, 314, 0, 0, 0, 746, 0, 746, ""], ["11/15", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, ""], ["11/16", 0, 0, 0, 0, 377, 0, 0, 0, 0, 0, 126, 0, 0, 0, 503, 0, 503, ""], ["11/17", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 98, 0, 0, 0, 98, 0, 98, ""], ["11/18", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, "机械维修保养，承建商现场暂未有施工安排"], ["11/19", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, "机械维修保养，承建商现场暂未有施工安排"], ["11/20", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, "机械维修保养，承建商现场暂未有施工安排"], ["11/21", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, "机械维修保养，承建商现场暂未有施工安排"], ["11/22", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 228, 0, 0, 0, 228, 0, 228, "等待承建商提交日报表再进一步核对工作数量"], ["11/23", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 170, 0, 0, 0, 170, 0, 170, "等待承建商提交日报表再进一步核对工作数量"], ["累計", 11513, 14160, 5495, 5632, 7904, 6176, 3826, 5087, 71381, 52767, 12813, 1103, 36503, 41240, 149435, 126165, 275600, ""]];
+const RAW_PBA=[["7/9", 1085, 100, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, "合格", "无需复检", "还有验收记录承建商还在整理中"], ["7/13", 1250, 136, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, "合格", "无需复检", ""], ["7/20", 3307, 335, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, "合格", "无需复检", "还有验收记录承建商还在整理中"], ["7/21", 1025, 107, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, "合格", "无需复检", "还有验收记录承建商还在整理中"], ["8/12", 0, 0, 0, 0, 0, 0, 0, 0, 1800, 200, 0, 0, 0, 0, "合格", "无需复检", "还有验收记录承建商还在整理中"], ["8/18", 0, 0, 0, 0, 0, 0, 0, 0, 2076, 212, 0, 0, 0, 0, "合格", "无需复检", "还有验收记录承建商还在整理中"], ["8/27", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 814, 82, "合格", "无需复检", "还有验收记录承建商还在整理中"], ["9/1", 0, 0, 0, 0, 0, 0, 0, 0, 900, 90, 0, 0, 0, 0, "合格", "无需复检", "还有验收记录承建商还在整理中"], ["9/2", 0, 0, 0, 0, 0, 0, 0, 0, 4175, 431, 0, 0, 0, 0, "合格", "无需复检", "还有验收记录承建商还在整理中"], ["9/4", 0, 0, 0, 0, 0, 0, 0, 0, 2700, 288, 0, 0, 0, 0, "合格", "无需复检", "还有验收记录承建商还在整理中"], ["9/5", 0, 0, 0, 0, 0, 0, 0, 0, 900, 100, 0, 0, 0, 0, "合格", "无需复检", "还有验收记录承建商还在整理中"], ["9/6", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2365, 241, "合格", "无需复检", "还有验收记录承建商还在整理中"], ["9/7", 0, 0, 0, 0, 0, 0, 0, 0, 1700, 170, 0, 0, 0, 0, "合格", "无需复检", "还有验收记录承建商还在整理中"], ["9/10", 0, 0, 0, 0, 0, 0, 0, 0, 900, 90, 0, 0, 2034, 204, "合格", "无需复检", "还有验收记录承建商还在整理中"], ["9/17", 0, 0, 0, 0, 0, 0, 0, 0, 1700, 170, 0, 0, 0, 0, "合格", "无需复检", "还有验收记录承建商还在整理中"], ["9/18", 0, 0, 0, 0, 0, 0, 0, 0, 1760, 193, 0, 0, 0, 0, "合格", "无需复检", "还有验收记录承建商还在整理中"], ["9/21", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2934, 300, "合格", "无需复检", "还有验收记录承建商还在整理中"], ["累計", 6667, 678, 0, 0, 0, 0, 0, 0, 18611, 1944, 0, 0, 8147, 827, "", "", "後續日期還在等待承建商提交的驗收記錄"]];
+const RAW_SS=[["10/31", 0, 0, 0, 0, 0, 0, 0, 0, 0, "承建商暂时将海砂用作机制砂泵送至C区，所以数量按机制砂去计算"], ["11/1", 0, 0, 0, 0, 0, 0, 0, 0, 0, "承建商暂时将海砂用作机制砂泵送至C区，所以数量按机制砂去计算"], ["11/2", 0, 0, 0, 0, 0, 0, 0, 0, 0, "承建商暂时将海砂用作机制砂泵送至C区，所以数量按机制砂去计算"], ["11/3", 0, 1000, 0, 0, 0, 0, 0, 0, 1000, ""], ["11/4", 0, 800, 0, 0, 0, 0, 0, 0, 800, ""], ["11/5", 0, 1200, 0, 0, 0, 0, 0, 0, 1200, ""], ["11/6", 0, 1000, 0, 0, 0, 0, 7500, 0, 8500, ""], ["11/7", 0, 0, 0, 0, 0, 0, 8000, 0, 9400, ""], ["11/8", 0, 1200, 0, 0, 0, 0, 0, 0, 1200, ""], ["11/9", 0, 900, 0, 0, 0, 0, 0, 0, 900, ""], ["11/10", 0, 1000, 0, 0, 0, 0, 8000, 0, 9000, ""], ["11/11", 0, 1200, 0, 0, 0, 0, 4000, 0, 5200, ""], ["11/12", 0, 1000, 0, 0, 0, 0, 0, 0, 1000, ""], ["11/13", 2000, 0, 0, 0, 0, 0, 8000, 0, 10000, ""], ["11/14", 2200, 0, 0, 0, 0, 0, 0, 0, 2200, ""], ["11/15", 0, 600, 0, 0, 0, 0, 0, 0, 600, ""], ["11/16", 4200, 1000, 0, 0, 0, 0, 4000, 0, 9200, ""], ["11/17", 2500, 500, 0, 0, 0, 0, 4000, 0, 7000, ""], ["11/18", 1500, 1500, 0, 0, 0, 0, 0, 0, 3000, ""], ["11/19", 0, 1000, 0, 3200, 0, 0, 0, 0, 4200, ""], ["11/20", 0, 500, 0, 1000, 0, 0, 4000, 0, 5500, ""], ["11/21", 1100, 0, 0, 1500, 0, 0, 8000, 0, 10600, ""]];
+const RAW_MS=[["10/31", 0, 1800, 0, 2300, 0, 0, 7000, 10000, 21100, ""], ["11/1", 0, 1700, 0, 2100, 0, 0, 5000, 10000, 18800, ""], ["11/2", 0, 1000, 0, 1500, 0, 0, 3500, 7000, 13000, ""], ["11/3", 0, 0, 0, 0, 0, 0, 10000, 10000, 20000, ""], ["11/4", 0, 400, 0, 0, 0, 0, 7000, 13700, 21100, ""], ["11/5", 1200, 1300, 0, 0, 0, 0, 3500, 10600, 16600, ""], ["11/6", 1900, 1600, 0, 0, 0, 0, 0, 5700, 9200, ""], ["11/7", 2100, 1700, 0, 0, 0, 0, 0, 1300, 5100, ""], ["11/8", 1800, 1500, 0, 0, 0, 0, 0, 17500, 20800, ""], ["11/9", 6, 1000, 0, 0, 0, 0, 3500, 13300, 18700, ""], ["11/10", 0, 1000, 0, 0, 0, 0, 4000, 3000, 8000, ""], ["11/11", 0, 1500, 0, 0, 0, 0, 0, 2300, 3800, ""], ["11/12", 0, 0, 0, 0, 0, 0, 12000, 4100, 16100, ""], ["11/13", 2000, 0, 0, 0, 0, 0, 0, 5000, 7000, ""], ["11/14", 0, 0, 0, 0, 0, 0, 0, 5800, 5800, ""], ["11/15", 0, 1000, 0, 0, 0, 0, 0, 18000, 19000, ""], ["11/16", 0, 0, 0, 0, 0, 0, 0, 3500, 3500, ""], ["11/17", 0, 0, 0, 0, 0, 0, 0, 14000, 14000, ""], ["11/18", 500, 0, 0, 0, 0, 0, 0, 19000, 19500, ""], ["11/19", 700, 0, 0, 0, 0, 0, 0, 12000, 12700, ""], ["11/20", 1500, 0, 0, 0, 0, 0, 0, 15200, 16700, ""], ["11/21", 0, 0, 0, 0, 0, 0, 0, 11500, 11500, ""]];
+const RAW_MP=[["2026.3.23~3.31", 0, 0, 78, 0, 0, 78, "", ""], ["2026.4.1~4.30", 0, 0, 350, 0, 0, 350, "", ""], ["2026.5.1~5.31", 0, 0, 365, 0, 0, 365, "", ""], ["2026.6.1~6.30", 0, 0, 827, 0, 0, 939, "", ""], ["2026/9/1", 0, 28, 0, 0, 14, 98, "", ""], ["2026/9/2", 56, 45, 0, 0, 11, 112, "", ""], ["2026/9/3", 60, 38, 0, 0, 15, 113, "", ""], ["2026/9/4", 57, 35, 0, 0, 29, 121, "", ""], ["2026/9/5", 0, 46, 0, 0, 45, 140, "", ""], ["2026/9/6", 32, 58, 0, 0, 34, 124, "", ""], ["2026/9/7", 24, 59, 0, 0, 28, 111, "", ""], ["2026/9/8", 21, 47, 0, 0, 26, 94, "", ""], ["2026/9/9", 23, 54, 0, 0, 17, 94, "", ""], ["2026/9/10", 13, 65, 0, 0, 29, 107, "", ""], ["2026/9/11", 26, 34, 0, 0, 27, 87, "", ""], ["2026/9/12", 30, 45, 0, 0, 22, 97, "", ""], ["2026/9/13", 35, 40, 0, 0, 19, 94, "", ""], ["2026/9/14", 38, 0, 0, 0, 25, 112, "", ""], ["2026/9/15", 45, 48, 0, 0, 23, 116, "", ""], ["2026/9/16", 22, 52, 0, 0, 15, 89, "", ""], ["2026/9/17", 0, 0, 0, 0, 0, 0, "", ""], ["2026/9/18", 25, 65, 0, 0, 0, 96, "", ""], ["2026/9/19", 0, 66, 0, 0, 18, 89, "", ""], ["2026/9/20", 0, 51, 0, 0, 20, 78, "", ""], ["2026/9/21", 0, 38, 0, 0, 0, 58, "", ""], ["2026/9/22", 15, 62, 0, 0, 22, 99, "", ""], ["2026/9/23", 21, 80, 0, 0, 14, 115, "", ""], ["2026/9/24", 20, 64, 0, 0, 26, 110, "", ""], ["2026/9/25", 0, 37, 0, 0, 19, 56, "", ""], ["2026/9/26", 0, 11, 0, 0, 0, 14, "", ""], ["2026/9/27", 0, 0, 0, 0, 17, 67, "", ""], ["2026/9/28", 0, 52, 0, 0, 24, 83, "", ""], ["2026/9/29", 12, 21, 0, 0, 0, 49, "", ""], ["2026/9/30", 0, 0, 0, 0, 0, 0, "", ""], ["2026/10/1", 0, 11, 0, 0, 22, 40, "", ""], ["2026/10/2", 21, 60, 0, 0, 26, 107, "", ""], ["2026/10/3", 30, 57, 0, 0, 0, 88, "", ""], ["2026/10/4", 38, 68, 0, 0, 0, 106, "", ""], ["2026/10/5", 40, 57, 0, 0, 0, 97, "", ""], ["2026/10/6", 39, 52, 0, 0, 0, 91, "", ""], ["2026/10/7", 35, 37, 0, 0, 0, 72, "", ""], ["2026/10/8", 0, 0, 0, 0, 0, 0, "", ""], ["2026/10/9", 28, 21, 0, 0, 0, 49, "", ""], ["2026/10/10", 35, 25, 0, 0, 0, 60, "", ""], ["2026/10/11", 47, 31, 0, 0, 0, 78, "", ""], ["2026/10/12", 28, 18, 0, 0, 0, 46, "", ""], ["2026/10/13", 38, 19, 0, 0, 0, 57, "", ""], ["2026/10/14", 38, 29, 0, 0, 0, 67, "", ""], ["2026/10/15", 41, 27, 0, 0, 0, 68, "", ""], ["2026/10/16", 14, 11, 0, 0, 0, 25, "", ""], ["2026/10/17", 33, 0, 0, 0, 0, 33, "", ""], ["2026/10/18", 37, 0, 0, 0, 0, 37, "", ""], ["2026/10/19", 39, 0, 0, 0, 0, 39, "", ""], ["2026/10/20", 41, 0, 0, 0, 0, 41, "", ""], ["2026/10/21", 42, 0, 0, 0, 0, 42, "", ""], ["2026/10/22", 45, 0, 0, 0, 0, 45, "", ""], ["2026/10/23", 38, 0, 0, 0, 0, 38, "", ""], ["2026/10/24", 33, 0, 0, 0, 0, 33, "", ""], ["2026/10/25", 0, 0, 0, 0, 0, 43, "", ""], ["2026/10/26", 47, 0, 0, 0, 0, 47, "", ""], ["2026/10/27", 30, 0, 0, 0, 0, 30, "", ""], ["2026/10/28", 10, 0, 0, 0, 0, 10, "", ""], ["2026/10/29", 19, 0, 0, 0, 0, 19, "", ""], ["2026/10/30", 20, 0, 0, 0, 0, 20, "", ""], ["2026/10/31", 22, 0, 0, 0, 0, 22, "", ""], ["2026/11/1", 27, 0, 0, 0, 0, 27, "", ""], ["2026/11/2", 13, 0, 0, 0, 0, 13, "", ""], ["2026/11/3", 0, 0, 0, 0, 0, 0, "", ""]];
+const RAW_IN=[["7/16", "", "", "", 40, ""], ["8/6", "", "", "", 510, ""], ["8/7", 89, 35, "", 1590, ""], ["8/8", 86, 73, "", 2320, ""], ["8/9", "", 42, "", 1180, ""], ["8/10", "", "", "", "", ""], ["8/11", 68, 24, "", 1160, ""], ["8/12", 135, 71, "", 2770, ""], ["8/13", 102, 87, "", 2760, ""], ["8/14", 117, 52, "", 2210, ""], ["8/15", 109, 59, "", 2270, ""], ["8/16", 107, 78, "", 2630, ""], ["8/17", 53, 41, "", 1350, ""], ["8/18", "", "", "", "", ""], ["8/19", "", "", "", "", ""], ["8/20", "", "", "", "", ""], ["8/21", "", "", "", "", ""], ["8/22", "", "", "", "", ""], ["8/23", "", "", "", "", ""], ["8/24", "", "", "", "", ""], ["8/25", "", "", "", "", ""], ["8/26", "", "", "", 70, ""], ["8/27", "", "", "", "", ""], ["8/28", "", "", "", "", ""], ["8/29", "", "", "", "", ""], ["8/30", "", "", "", "", ""], ["8/31", "", "", "", "", ""], ["9/1", "", "", "", "", ""], ["9/2", 21, "", "", 210, ""], ["9/3", 86, 90, "", 2660, ""], ["9/4", 100, 79, "", 2580, ""], ["9/5", 86, 89, "", 2640, ""], ["9/6", "", 125, "", 2890, ""], ["9/7", 21, 34, "", 890, ""], ["9/8", 67, 66, "", 1990, ""], ["9/9", "", "", "", 1430, ""], ["9/10", "", 91, "", 2390, ""], ["9/11", 43, 65, "", 1730, ""], ["9/12", 117, 100, "", 3170, ""], ["9/13", 71, 130, "", 3310, ""], ["9/14", 87, 96, "", 2790, ""], ["9/15", "", "", "", "", "受下雨影响无法转运"], ["9/16", 35, 108, "", 2510, ""], ["9/17", 30, 115, "", 2600, ""], ["9/18", 34, 94, "", 2220, ""], ["9/19", 50, 74, "", 1980, ""], ["9/20", 35, 119, "", 2730, ""], ["9/21", 39, 80, "", 1990, ""], ["9/22", 75, 61, "", 1970, ""], ["9/23", 40, 89, "", 2180, ""], ["9/24", 16, 38, "", 920, "皮带机维修"], ["9/25", 42, 97, "", 2360, ""], ["9/26", "", "", "", "", "强制性假期"], ["9/27", "", "", "", 4147.2, ""], ["9/28", 13, 25, "", 3222, ""], ["9/29", 39, 69, "", 1770, ""], ["9/30", "", 53, "", 1300, ""], ["10/1", "", "", "", "", "强制性假期"], ["10/2", 38, 82, "", 2020, ""], ["10/3", "", "", "", "", "受下雨影响无法转运"], ["10/4", "", 105, "", 2140, ""], ["10/5", "", 110, "", 2220, ""], ["10/6", 42, 78, "", 1980, ""], ["10/7", "", "", "", "", "皮带机维修"], ["10/8", "", "", "", "", "皮带机维修"], ["10/9", "", 32, "", 650, "皮带机维修(上午)"], ["10/10", "", 56, "", 1120, ""], ["10/11", 11, 49, "", 1090, ""], ["10/12", "", 73, "", 1460, ""], ["10/13", 74, 123, "", 3200, ""], ["10/14", "", 46, 5.5, 4111.2, ""], ["10/15", "", "", 9.5, 4924.8, ""], ["10/16", "", "", 7.75, 4567.6, ""], ["10/17", "", 64, 5.75, 4270.8, ""], ["10/18", "", "", "", "", "强制性假期"], ["10/19", 10, 30, 5.75, 3680.8, ""], ["10/20", "", "", 9.25, 6304.8, ""], ["10/21", "", "", 10.5, 7156.8, ""], ["10/22", "", "", 10.5, 7156.8, ""], ["10/23", "", "", 10.5, 7156.8, ""], ["10/24", "", "", 10.5, 7156.8, ""], ["10/25", "", "", 10.5, 7156.8, ""], ["10/26", "", "", 10.5, 7156.8, ""], ["10/27", "", "", 10.5, 7156.8, ""], ["10/28", "", "", 10.5, 7156.8, ""], ["10/29", "", "", 10.5, 7156.8, ""], ["10/30", "", "", 10.5, 7156.8, ""], ["10/31", "", "", 10.5, 7156.8, ""], ["11/1", "", "", "", "", "D区下料口现场整理"], ["11/2", "", "", 10.5, 7156.8, ""], ["11/3", "", "", 10.5, 7156.8, ""], ["11/4", "", "", 10.5, 7156.8, ""], ["11/5", "", "", 10.5, 7156.8, ""], ["11/6", "", "", 10.5, 7156.8, ""], ["11/7", "", "", 10.5, 7156.8, ""], ["11/8", "", "", 10.5, 7156.8, ""], ["11/9", "", "", 10.5, 7156.8, ""], ["11/10", "", "", 10.5, 7156.8, ""], ["11/11", "", "", 10.5, 7156.8, ""], ["11/12", "", "", 10.5, 7156.8, ""], ["11/13", "", "", 10.5, 7156.8, ""], ["11/14", "", "", "", "", "受下雨影响无法转运"], ["11/15", "", "", "", "", "受下雨影响无法转运"], ["11/16", "", "", 10.5, 7156.8, ""], ["11/17", "", "", 10.5, 7156.8, ""], ["11/18", "", "", 6.25, 4260, "15:30下雨后暂停转运"], ["11/19", "", "", 10.5, 7156.8, ""], ["11/20", "", "", 3.75, 2556, "上午持续降雨，因此下雨暂停转运"], ["11/21", "", "", "", "", "受下雨影响无法转运"], ["11/22", "", "", 10.5, 7156.8, ""], ["11/23", "", "", 10.5, 7156.8, ""], ["11/24", "", "", 10.5, 7156.8, ""]];
+/*<<<END:RAW>>>*/
+/*<<<BLOCK:SPECS>>>*/
+/* --- 檢測說明（表2 · 固定文字，僅作呈現轉繁） --- */
+const SPECS=[{n:1,t:"排水板檢測",sec:[{cat:"來料檢測",proj:"指標要求：",ref:"《CHEC-MIA-RFI-00004-A 有關高性能塑料排水板的性能指標調整的報批申請》",proc:"單個樣品取不少於20米長",body:[{h:"高性能塑膠排水板性能指標"},{h:"複合體："},{r:["寬度（遊標卡尺測）：","100±5 mm"]},{r:["厚度：","4.5±0.2mm"]},{r:["抗拉強度（乾態，延伸率10%時）：","≥3.0 KN/板寬"]},{r:["縱向通水量（側壓力350Kpa）：","≥60cm3/s"]},{h:"濾膜:"},{r:["濾膜克重（天平稱測）：","≥120g"]},{r:["縱向乾態抗拉強度（延伸率10%時）：","≥45N/cm"]},{r:["橫向溼態抗拉強度（延伸率15%時,水中浸泡24h）：","≥50N/cm"]},{r:["縱向梯形撕裂強度：","≥200 N"]},{r:["橫向梯形撕裂強度：","≥200 N"]},{r:["CBR頂破強度：","≥1000 N"]},{r:["溼態斷裂延伸率（試件在水中浸泡24h）：","≥40%"]},{r:["滲透係數（水中浸泡24h）：","≥5X10-3cm/s"]},{r:["有效孔徑（以O95計）：","80-130μm"]},{h:"材質要求："},{r:["板芯材質：","採用100%純新聚丙烯塑膠原料/白色透明"]},{r:["濾膜材質：","採用高性能土工專用粗長纖維熱熔粘合無紡布濾膜"]},{r:["複合結構：","可選擇濾膜與芯板包裹式的塑料排水板"]},{r:["施工深度檢驗方式：","採用電子測深檢驗施工深度"]}]},{cat:"來料檢測",proj:"檢測頻率：",ref:"施工計劃設計說明",body:[{p:"同批次生產的塑膠排水板，每20萬延米應進行一次抽樣檢驗，少於此數額時也應抽樣一次，不同批次的塑膠排水板應分批次抽驗。"}]},{cat:"現場檢測",proj:"現場深度檢測",ref:"施工計劃設計說明",proc:"電子測深儀器測排水板內的銅導線",body:[{p:"以排水板總數的10%頻率對施工深度隨機抽檢，檢測採用電子測深儀，若排水板施工深度存在疑義時，可考慮加大抽檢頻率。"}]}]},{n:2,t:"海砂檢測",sec:[{cat:"來料檢測",proj:"指標要求：",ref:"《CHEC-MIA-RFI-00013-A 有關陸域形成回填海砂指標調整的報批申請》",proc:"單個樣品取樣約30kg",body:[{p:"陸域形成回填海砂最低控制要求"},{h:"（1）中細砂:"},{li:"不均勻係數Cu=5～7;"},{li:"要求粒徑d>0.25mm的顆粒含量應超過總量的30%;"},{li:"粒徑d≤0.1mm顆粒含量應小於總量的15%;"},{li:"粒徑d≤0.005mm粘粒含量應小於總量的1%;"},{li:"內摩擦角>30°;"},{li:"滲透係數不小於5x10-3cm/s。"},{h:"（2）中砂/粗砂："},{li:"粒徑大於0.25mm/0.50mm顆粒超過總質量50%;"},{li:"含泥量(小於0.075mm的顆粒質量百分比)應小於總量的5%;"},{li:"內摩擦角>30°;"},{li:"滲透係數≥5x10-3cm/s;"},{li:"中砂或粗砂不均勻係數的指標需進行試驗分析，相關數據作參考。"}]},{cat:"來料檢測",proj:"檢測頻率：",ref:"施工計劃設計說明",body:[{p:"進場砂質檢測：取樣不少於30kg，每5,000方之材料測試1次。試樣合格率不小於95%，可判定合格。"}]},{cat:"砂源地檢測",proj:"檢測要求",ref:"施工計劃設計說明",body:[{p:"砂源砂質檢測：同一砂源按10,000方取1個試樣，連接檢測10個子樣合格後，檢測頻率可適當調整，但不得超過50,000方取1個試樣。試樣合格率不小於95%，可判定合格。"}]}]},{n:3,t:"機制砂檢測",sec:[{cat:"來料檢測",proj:"指標要求-南北堤堰",ref:"施工計劃說明",proc:"單個樣品取樣約30kg",body:[{p:"袋裝砂被及回填砂用砂採用中細砂或更好的砂，級配良好，粒徑大於0.25mm的顆粒品質超過總品質的30%，粒徑小於0.075mm的顆粒含量應小於5%，內摩擦角大於30°，作爲排水墊層的砂（南北堤堰施工平臺頂部1.5m厚範圍）滲透係數不小於5x10-3cm/s。"}]},{cat:"來料檢測",proj:"指標要求-陸域形成",ref:"施工計劃設計說明",body:[{p:"粒徑0.1mm~6mm的顆粒含量超過總重量的85%，最大粒徑不超過10mm，含泥量控制5%，內摩擦角>30°，滲透係數≥5x10-3cm/s。"}]},{cat:"來料檢測",proj:"檢測頻率：",ref:"施工計劃設計說明",body:[{p:"進場砂質檢測：取樣不少於30kg，每5,000方之材料測試1次。試樣合格率不小於95%，可判定合格。"}]},{cat:"砂源地檢測",proj:"檢測要求",ref:"施工計劃設計說明",body:[{p:"砂源砂質檢測：同一砂源按10,000方取1個試樣，連接檢測10個子樣合格後，檢測頻率可適當調整，但不得超過50,000方取1個試樣。試樣合格率不小於95%，可判定合格。"}]}]},{n:4,t:"水泥攪拌樁檢測",sec:[{cat:"來料檢測",proj:"水泥指標要求",ref:"施工計劃設計說明",proc:"不適用",body:[{p:"用P.O42.5普通矽酸鹽水泥"}]},{cat:"來料檢測",proj:"檢測頻率：",ref:"施工計劃設計說明",proc:"不適用",body:[{p:"需獲得LECM認證證書，按認證要求檢測，進場原材料設計文件無強制檢測要求"}]},{cat:"來料檢測",proj:"攪拌樁指標要求",ref:"施工計劃設計說明",body:[{p:"28天無側限抗壓強度應不低於0.8MPa，90天按照1.0MPa控制"}]},{cat:"現場檢測",proj:"檢測頻率:",ref:"施工計劃設計說明",proc:"鑽孔取芯",body:[{p:"取芯檢查成樁效果及芯樣UCS強度，檢驗數量不少於施工總樁數的1.0%"}]}]},{n:5,t:"土工布檢測",sec:[{cat:"來料檢測",proj:"指標要求：",ref:"施工計劃設計說明",proc:"單個樣品取樣整幅取不少於2m",body:[{p:"230g/m2防老化丙綸編織布性能指標："},{li:"1、經向斷裂強力：≥50kN/m"},{li:"2、緯向斷裂強力：≥35 kN/m"},{li:"3、經緯向斷裂伸長率：≤28%"},{li:"4、梯形撕破強力(縱向）：≥0.6kN"},{li:"5、頂破強力：≥4.0kN"},{li:"6、垂直滲透係數：10-1～10-4"},{li:"7、等效孔徑O95：0.08-0.5mm"},{li:"8、單位面積質量：230g/m2"},{li:"9、允許偏差值：±10%"},{li:"10、抗紫外線強力保持率：≥80%"}]},{cat:"來料檢測",proj:"檢測頻率：",ref:"施工計劃設計說明",body:[{p:"少於5,000平方米時，取1個樣；5,000至20,000平方米時每5,000平方米一個樣；大於20,000平方米時，取4個樣+超出20,000平方米部分每10,000平方米取1個樣。"}]}]},{n:6,t:"惰性物料檢測",sec:[{cat:"來料檢測",proj:"指標要求：",ref:"施工計劃設計說明",proc:"待定",body:[{p:"回填指標及具體要求"},{h:"級配要求："},{p:"顆粒級配良好，不均勻係數Cu=d60/d10≥5。（其中：在粒徑累計曲線上，d10爲過篩重量佔10%的粒徑，而d60爲過篩重量佔60%的粒徑，最大粒徑小於90mm。）"},{h:"塑性指數指標："},{p:"Ip≤16。"},{h:"物理性質指標："},{li:"1）粒徑小於90mm;"},{li:"2）雜物(主要爲鋼筋、木板、鐵絲和玻璃）：重量比不大於2%;"},{li:"3）漂浮物(主要爲建築材料包裝紙袋）：重量比不大於0.1%;"},{li:"4）不得含有《1972倫敦公約》附件-禁止在海上處置的物質;"},{li:"5）不得含有內地禁止進口或國家危險廢物名錄中所列的物質;"},{li:"6）不得使用塘泥、生活垃圾、工業和化工廢料、動植物殘體、漁網和繩索等雜物所列的物料作爲填海材料;"},{li:"7）回填料應滿足澳門環保有關要求"},{h:"化學性質指標："},{li:"1）填海材料以《海洋沉積物質量》第二類(沉積物分類）爲檢驗標準;"},{li:"2）倘若樣本的檢出值小於表2的第二類(沉積物分類）的限值時，該批次的填海材料可運往指定的地點作填土；"},{li:"3）倘若樣本的檢出值大於表2的第二類(沉積物分類）的限值時，需要進行溶出試驗(檢測項目列於表3），當溶出試驗之檢出值未超過表3中承受水體可接納之最高限值，該批次的填海材料可運往指定的地點作填土。"},{h:"惰性物料的化學檢測指標"},{p:"(指標單位：(mg/kg,乾重)、第二類(沉積物分類)、檢測方法/引用標準：GB17378.5/HJ803-2016或同等方法/標準)"},{r:["汞(Hg)：","0.50"]},{r:["鎘(Cd)：","1.50"]},{r:["鉛(Pb)：","130.0"]},{r:["鋅(Zn)：","350.0"]},{r:["銅(Cu)：","100.0"]},{r:["鉻(Cr)：","150.0"]},{r:["砷(As)：","65.0"]},{r:["鎳(Ni)：","80.0"]},{r:["有機碳(OC)(%)：","3.0"]},{r:["油類(oil)：","1000.0"]},{h:"惰性物料的溶出試驗之化學指標"},{p:"(指標單位：(mg/L)、可接納之最高限值、檢測方法/引用標準：GB 5085.3-2007或USEPA1311或同等方法/標準)"},{r:["汞(Hg)：","≤0.50"]},{r:["鎘(Cd)：","≤0.2"]},{r:["鉛(Pb)：","≤1.0"]},{r:["鋅(Zn)：","≤5.0"]},{r:["銅(Cu)：","≤1.0"]},{r:["鉻(Cr)：","≤2.0"]},{r:["砷(As)：","≤1.0"]},{r:["鎳(Ni)：","≤2.0"]},{r:["油類(oil)：","≤15.0"]}]},{cat:"來源地檢測",proj:"檢測頻率：",ref:"施工計劃設計說明",body:[{p:"進場料檢測：取樣不少於60kg,每5,000方之材料測試1次。試樣合格率不小於95%,可判定合格。"}]},{cat:"來源地檢測",proj:"檢測要求",ref:"施工計劃設計說明",proc:"待定",body:[{p:"材料來源檢測：同一料源按10,000方取1個試樣，連接檢測10個子樣合格後，檢測頻率可適當調整，但不得超過50,000方取1個試樣。試樣合格率不小於95%，可判定合格。"}]}]},{n:7,t:"雜項檢測",sec:[{cat:"現場檢測",proj:"壓碾壓地基檢測",ref:"施工計劃設計說明",proc:"待定",body:[{p:"衝擊碾壓的檢測內容及數量"},{h:"檢測對象："},{p:"衝擊碾壓地基"},{h:"檢驗內容："},{li:"1）標準貫入：每10000m2檢驗1點，不少於6點"},{li:"2)壓實度：(1)衝碾表面下20cm、50cm、80cm、120cm；(2)道面影響區回填每層每1000m2面積內測1處，土面區回填每層每2000m2面積內測1處"},{li:"3）乾密度、含水量：分層取樣，與壓實度檢測頻率一致"},{li:"4）層厚檢測：壓實層厚在60～100cm之間，根據具體情況選擇2～3個不同的壓實厚度試驗，松鋪係數根據試驗確定"},{li:"5）靜載荷試驗：每20000m2檢驗1點"},{li:"6)動力觸探：每10000m2檢驗1點，不少於3點，檢測深度爲回填深度"},{li:"7）靜力觸探：每10000m2檢驗1點，不少於3點，檢測深度爲回填深度"},{li:"8)CBR：每5000m2檢測1個點"},{li:"9）回彈模量：每5000m2檢測1個點"},{li:"10）反應模量：每5000m2檢測1個點"},{li:"11)頂面高程(mm）：(1)飛行區道面影響區按10x10m方格網測量地形，允許標高偏差+10，-20；(2)土面區按20x20m方格網測量地形，允許標高偏差±50"},{li:"12)頂面平整度(mm）：（1)飛行區道面影響區每1000m2測1處，≤20；(2)土面區每5000m2測1處≤50"}]}]}];
+
+/* --- 設計變更（表1 · 固定文字） --- */
+const CHG1NOTE="備註:記錄現場施工過程中，與土地工務局入則圖紙和設計說明，通過RFI流程，發生變化的內容。";
+const CHG=[{n:1,t:"測試指標設計變更",before:{cap:"排水板 (修改前)",body:[{h:"高性能塑膠排水板性能指標"},{h:"複合體："},{r:["寬度（遊標卡尺測）：","100±5 mm"]},{r:["厚度：","4.5±2mm"]},{r:["抗拉強度（乾態，延伸率10%時）：","≥3.0KN/板寬"]},{r:["縱向通水量（側壓力350Kpa）：","≥60cm3/s"]},{r:["彎曲通水量：","≥20 cm3/s"]},{h:"濾膜:"},{r:["濾膜克重（天平稱測）：","≥145g"]},{r:["縱向乾態抗拉強度（延伸率10%時）：","≥60N/cm"]},{r:["橫向溼態抗拉強度（延伸率15%時,水中浸泡24h）：","≥55N/cm"]},{r:["縱向梯形撕裂強度：","≥450N"]},{r:["橫向梯形撕裂強度：","≥400N"]},{r:["CBR頂破強度：","≥1800N"]},{r:["溼態斷裂延伸率（試件在水中浸泡24h）：","≥40%"]},{r:["滲透係數（水中浸泡24h）：","≥1.5X10-1cm/s"]},{r:["有效孔徑（以O95計）：","90-130μm"]},{h:"材質要求："},{r:["板芯材質：","採用100%純新聚丙烯塑膠原料/白色透明"]},{r:["濾膜材質：","採用高性能土工專用粗長纖維熱熔粘合無紡布濾膜"]},{r:["施工深度檢驗方式：","採用電子測深檢驗施工深度"]}]},after:{cap:"排水板 (修改後)",body:[{h:"高性能塑膠排水板性能指標"},{h:"複合體："},{r:["寬度（遊標卡尺測）：","100±5 mm"]},{r:["厚度：","4.5±0.2mm"]},{r:["抗拉強度（乾態，延伸率10%時）：","≥3.0KN/板寬"]},{r:["縱向通水量（側壓力350Kpa）：","≥60cm3/s"]},{h:"濾膜:"},{r:["濾膜克重（天平稱測）：","≥120g"]},{r:["縱向乾態抗拉強度（延伸率10%時）：","≥45N/cm"]},{r:["橫向溼態抗拉強度（延伸率15%時,水中浸泡24h）：","≥50N/cm"]},{r:["縱向梯形撕裂強度：","≥200N"]},{r:["橫向梯形撕裂強度：","≥200N"]},{r:["CBR頂破強度：","≥1000N"]},{r:["溼態斷裂延伸率（試件在水中浸泡24h）：","≥40%"]},{r:["滲透係數（水中浸泡24h）：","≥5X10-3cm/s"]},{r:["有效孔徑（以O95計）：","80-130μm"]},{h:"材質要求："},{r:["板芯材質：","採用100%純新聚丙烯塑膠原料/白色透明"]},{r:["濾膜材質：","採用高性能土工專用粗長纖維熱熔粘合無紡布濾膜"]},{r:["複合結構：","可選擇濾膜與芯板包裹式的塑料排水板"]},{r:["施工深度檢驗方式：","採用電子測深檢驗施工深度"]}]},key:["1.複合體-厚度：4.5±2mm更正爲4.5±0.2mm","2.複合體彎曲通水量指標取消","3.濾膜克重、縱向抗拉、橫向抗拉、縱向撕裂、橫向撕裂、CBR頂破強度、滲透係數和有效孔徑指標均有調整。"],flow:[{who:"承建發起",date:"2025/11/12",doc:"RFI編號：CHEC-MIA-ER-00004-A",basis:"原設計排水板個別指標在市場上採購過程中存在較大困難"},{who:"設計確認",date:"2025/11/24",doc:"確認信函編號：1124SC/2025/CCCC/CAM",basis:"1.經固結分析複覈，變更後的排水板性能指標，不影響排水固結效果；2.複合體的尺寸、通水量，濾膜的滲透係數、有效孔徑、延伸率不低於設計要求；3.其他指標不低於JTS/T 206-1-2023《水運工程塑料排水板應用技術規程》要求。",agree:"同意變更"},{who:"LECM確認",date:"2025/11/19",doc:"確認信函編號：05339/DG/2025",basis:"同意設計依據",agree:"不持反對意見"},{who:"PM確認",date:"2025/11/26",doc:"確認文件編號：TJ-SMEDI-PAL/216/LTR/2026",basis:"變更內容滿足現行規範要求，綜合各單位意見，接受變更。",agree:"同意變更"},{who:"業主意見",concl:"根據PM建議，業主不持反對意見，歸檔處理",agree:"同意變更"}]},{n:2,t:"測試指標設計變更",before:{cap:"海砂 (調整前)",body:[{p:"海砂的材料規格要求："},{li:"最低要求爲中細砂，不均勻係數Cu=5~7；"},{li:"要求粒徑d>0.25mm的顆粒含量應超過總量的30%；"},{li:"粒徑d≤0.1mm顆粒含量應小於總量的15%，"},{li:"粒徑d≤0.005mm粘粒含量應小於總量的1%；"},{li:"內摩擦角>30°；"},{li:"滲透係數不小於5x10-3cm/s。"},{p:"砂源砂質檢測：同一砂源按10,000方取1個試樣，連接檢測10個子樣合格後，檢測頻率可適當調整，但不得超過50,000方取1個試樣。試樣合格率不小於95%，可判定合格。"},{p:"進場砂質檢測：取樣不少於30kg，每5,000方之材料測試1次。試樣合格率不小於95%，可判定合格。"}]},after:{cap:"海砂 (補充後)",body:[{p:"陸域形成回填海砂最低控制要求"},{h:"（1）中細砂:"},{li:"不均勻係數Cu=5~7;"},{li:"要求粒徑d>0.25mm的顆粒含量應超過總量的30%；"},{li:"粒徑d≤0.1mm顆粒含量應小於總量的15%；"},{li:"粒徑d≤0.005mm粘粒含量應小於總量的1%；"},{li:"內摩擦角>30°；"},{li:"滲透係數不小於5x10-3cm/s。"},{h:"（2）中砂/粗砂："},{li:"粒徑大於0.25mm/0.50mm顆粒超過總質量50%，"},{li:"含泥量(小於0.075mm的顆粒質量百分比)應小於總量的5%;"},{li:"內摩擦角>30°;"},{li:"滲透係數≥5x10-3cm/s;"},{li:"中砂或粗砂不均勻係數的指標需進行試驗分析，相關數據作參考。"}]},key:["補充中粗砂指標，原設計中細砂指標均保留。"],flow:[{who:"承建發起",date:"2026/7/8",doc:"指標說明信函編號：CHEC-MIA-ER-00277",basis:"沙源地之沙料顆粒性不穩定"},{who:"設計確認",date:"2026/7/21",doc:"確認信函編號：0721S/2026/CCCC/TJ-SMEDI-PAL",basis:"1.採用中砂、粗砂有利砂墊層排水；2.JTS 147-2017《水運工程地基設計規範》明確，排水砂墊層宜採用中粗砂，在砂源緊缺地區，可用細砂替代;3.前期調研，中細砂砂源較多，相較粗砂價格低。",agree:"同意變更"},{who:"LECM確認",date:"2026/7/29",doc:"確認信函編號：04165/DG/2026",basis:"同意設計依據",agree:"不持反對意見"},{who:"PM確認",date:"2026/8/7",doc:"確認信函編號：TJ-SMEDI-PAL/208/LTR/2026",basis:"變更內容滿足現行規範要求，綜合各單位意見，接受變更。",agree:"同意變更"},{who:"業主意見",concl:"根據PM建議，業主不持反對意見，歸檔處理",agree:"同意變更"}]},{n:3,t:"施工設計變更",before:{cap:"聯絡橋 (修改前)",body:[{h:"主要平面佈置："},{li:"1.橋跨佈置：20m×5跨=100m;"},{li:"2.樁基礎規模：102×D1.1m鑽孔灌注樁（摩擦樁）"},{li:"3.17片預應力T梁"}]},after:{cap:"聯絡橋 (修改後)",body:[{h:"主要平面佈置："},{li:"1.橋跨佈置：25m×4跨=100m;"},{li:"2.樁基礎規模：50×D1.3m鑽孔灌注樁（嵌巖樁）"},{li:"3.19片預應力小箱梁"}]},key:["樁基礎規模減小，類型由摩擦樁改爲嵌巖樁，樁長平均增加3~5m；上部主樑跨徑增大，規模略有增加"],flow:[{who:"承建發起",date:"2026/4/1",doc:"發起信函編號：CHEC-MIA-ER-00232",basis:"有利縮短施工進度約2.5個月"},{who:"設計確認",date:"2026/8/13",doc:"確認信函編號：0813SC/2026/CCCC/TJ-SMEDI-PAL",basis:"技術上基本同意，變更滿足規範中的技術要求。",agree:"同意變更"},{who:"LECM確認",date:"2026/8/7",doc:"確認信函編號：04481/DG/2026",basis:"技術意見未閉合，承建修改中"},{who:"PM確認",date:"2026/8/18",doc:"確認信函編號：TJ-SMEDI-PAL/217/LTR/2026",basis:"技術意見未閉合，承建修改中"},{who:"業主意見",concl:"LECM已回覆05532/DG/2026，請PM單位儘快完成審覈"}]},{n:4,t:"地基處理及回填材料的變更",flow:[{who:"設計確認",date:"2026/8/15",doc:"確認信函編號：0815SC/2026/CCCC/TJ-SMEDI-PAL",agree:"同意變更"}]}];
+/*<<<END:SPECS>>>*/
+
+const CAT3=[["排水板","填海陸域形成、地基處理"],["海砂","填海陸域形成、地基處理"],["機制砂","填海陸域形成、地基處理"],["水泥攪拌樁","填海陸域形成、地基處理"],["土工布","填海陸域形成、地基處理"],["惰性拆建物料","填海陸域形成、地基處理"],["混凝土（預製）","填海陸域形成、地基處理"],["鋼筋","填海陸域形成、地基處理"],["攪拌樁","填海陸域形成、地基處理"],["排水管","填海陸域形成、地基處理"],["集水井","填海陸域形成、地基處理"],["道床材料","填海陸域形成、地基處理"],["瀝青道面","機坪"],["混凝土道面","機坪"],["道面基礎","機坪"],["助航燈光","機坪"],["機坪泛光照明","機坪"],["機務用電（中頻電源）","機坪"],["機坪排水","機坪"],["機位監控","機坪"],["機坪消防","機坪"],["飛機地面空調（暖通）","機坪"]];
+const CAT4=["排水板","海砂","機制砂","水泥攪拌樁","惰性物料運輸"];
+const CAT4_DESC=["各分區完成根數（根）","各分區吹填海砂數量（m³）","各分區吹填機制砂數量（m³）","完成根數（組）","當天運輸方量（m³）"];
+
+/* --- 圖示 --- */
+const ICON={
+ board:'<path d="M3 17l6-6 4 4 8-8"/>',
+ layer:'<path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5"/>',
+ drop:'<path d="M12 3s6 6.5 6 10.5A6 6 0 0 1 6 13.5C6 9.5 12 3 12 3z"/>',
+ grid:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+ truck:'<path d="M2 7h11v9H2z"/><path d="M13 10h4l3 3v3h-7z"/><circle cx="6" cy="18" r="1.8"/><circle cx="17" cy="18" r="1.8"/>',
+ flask:'<path d="M9 3v6.5L4.5 18a2 2 0 0 0 1.7 3h11.6a2 2 0 0 0 1.7-3L15 9.5V3"/><path d="M7.5 3h9"/><path d="M7 14h10"/>'};
+function ico(n){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+ICON[n]+'</svg>';}
+/* ============================================================ 工具 */
+function stPill(x){
+  x=String(x||"").trim();if(!x)return '<span class="pill st-hold">—</span>';
+  if(/不合格/.test(x)&&!/通過|完成/.test(x))return '<span class="pill st-bad">'+esc(x)+'</span>';
+  if(/歸檔|閉合/.test(x))return '<span class="pill st-ok">'+esc(x)+'</span>';
+  if(/測試中|待送檢|統計中/.test(x))return '<span class="pill st-warn">'+esc(x)+'</span>';
+  if(/復檢|雙檢/.test(x))return '<span class="pill st-cond">'+esc(x)+'</span>';
+  if(/審批|已發出|通過/.test(x))return '<span class="pill st-pri">'+esc(x)+'</span>';
+  if(/合格|滿足|符合|接受/.test(x))return '<span class="pill st-ok">'+esc(x)+'</span>';
+  return '<span class="pill st-hold">'+esc(x)+'</span>';
+}
+function resPill(x){
+  x=String(x||"").trim();if(!x)return '<span class="pill st-hold">—</span>';
+  if(/不合格/.test(x))return '<span class="pill st-bad">'+esc(x)+'</span>';
+  if(/未合格/.test(x))return '<span class="pill st-warn">'+esc(x)+'</span>';
+  if(/合格|滿足|符合/.test(x))return '<span class="pill st-ok">'+esc(x)+'</span>';
+  if(/改變用途|調整指標|雙檢|復檢/.test(x))return '<span class="pill st-pri">'+esc(x)+'</span>';
+  return '<span class="pill st-hold">'+esc(x)+'</span>';
+}
+function numv(x){x=String(x==null?"":x).trim();return x?'<span class="chipv'+(/[a-zA-Z\u4e00-\u9fa5]/.test(x)?' n':'')+'">'+esc(x)+'</span>':'<span class="pill st-hold">—</span>';}
+/* 初檢結果分類：不合格 / 未合格 / 未通過 優先於 合格（避免「1 個指標未合格」被判為合格） */
+function resKey(v){
+  const s=String(v==null?"":v).trim();
+  if(!s)return "pend";
+  if(/不合格|未合格|未通過|拒收/.test(s))return "bad";
+  if(/合格|滿足|符合/.test(s))return "ok";
+  return "pend";
+}
+function tbl(head,rows,o={}){
+  let bar="";
+  if(o.filter!=null){
+    const col=o.filter,cnt={ok:0,bad:0,pend:0};
+    rows.forEach(r=>cnt[resKey(r[col])]++);
+    const lab={ok:"合格",bad:"不合格",pend:"待出結果"};
+    bar='<div class="ftools" data-c="'+col+'">'
+      +'<div class="fchips"><button class="chip on" data-k="all">全部<i>'+rows.length+'</i></button>'
+      +["ok","bad","pend"].filter(k=>cnt[k]>0).map(k=>'<button class="chip" data-k="'+k+'"><span class="dot"></span>'+lab[k]+'<i>'+cnt[k]+'</i></button>').join("")
+      +'</div><span class="fcnt"></span></div>'
+      +'<div class="fempty" style="display:none">此分類下沒有符合的檢測批次。</div>';
+  }
+  let h='<div class="twrap"><table style="min-width:'+(o.minW||760)+'px">'+(o.cap?'<caption>'+o.cap+'</caption>':"")+'<thead><tr>';
+  head.forEach(c=>h+='<th'+(c.l?' style="text-align:left"':"")+'>'+c.t+'</th>');
+  h+='</tr></thead><tbody>';
+  rows.forEach((r,ri)=>{
+    let cls=o.rowClass?o.rowClass(r,ri):"";
+    h+='<tr'+(cls?' class="'+cls+'"':"")+'>';
+    r.forEach((c,ci)=>{
+      const d=head[ci]||{};let html;
+      if(d.pill)html=c?stPill(c):'<span class="pill st-hold">—</span>';
+      else if(d.res)html=c?resPill(c):'<span class="pill st-hold">—</span>';
+      else if(d.num)html=numv(c);
+      else if(d.raw)html=c||"";
+      else html=esc(c===""||c==null?"—":c);
+      h+='<td'+(d.l?' class="l"':(d.b?' class="b"':""))+'>'+html+'</td>';
+    });
+    h+='</tr>';});
+  h+='</tbody></table></div>';
+  return bar?('<div class="tblbox"'+(o.fid?' data-tb="'+o.fid+'"':"")+'>'+bar+h+'</div>'):h;
+}
+/* ---------- 表格篩選 ---------- */
+function applyFilter(w){
+  const box=w.parentElement;if(!box)return;
+  const tb=box.querySelector("tbody");if(!tb)return;
+  const col=+w.dataset.c;
+  const act=w.querySelector(".fchips .chip.on");
+  const k=act?act.dataset.k:"all";
+  let shown=0;
+  [...tb.rows].forEach(tr=>{
+    const c=tr.cells[col];
+    const ok=(k==="all")||resKey(c?c.textContent:"")===k;
+    tr.classList.toggle("fhide",!ok);
+    if(ok)shown++;
+  });
+  const cnt=w.querySelector(".fcnt");
+  if(cnt)cnt.innerHTML=shown===tb.rows.length?("共 <b>"+shown+"</b> 列"):("顯示 <b>"+shown+"</b> / "+tb.rows.length+" 列");
+  const em=box.querySelector(".fempty");
+  if(em)em.style.display=shown?"none":"";
+}
+document.addEventListener("click",e=>{
+  const b=e.target.closest(".ftools .fchips .chip");if(!b)return;
+  const w=b.closest(".ftools");
+  w.querySelectorAll(".fchips .chip").forEach(x=>x.classList.remove("on"));
+  b.classList.add("on");applyFilter(w);
+});
+
+/* ---------- SVG 圖表 ---------- */
+const tip=document.createElement("div");tip.className="tip";document.body.appendChild(tip);
+function bindTip(el){el.querySelectorAll("[data-t]").forEach(g=>{
+  g.addEventListener("mouseenter",()=>{tip.innerHTML=g.getAttribute("data-t");tip.style.opacity=1;});
+  g.addEventListener("mousemove",e=>{tip.style.left=Math.min(e.clientX+14,innerWidth-280)+"px";tip.style.top=(e.clientY-14)+"px";});
+  g.addEventListener("mouseleave",()=>tip.style.opacity=0);});}
+function put(el,svg){el.innerHTML=svg;bindTip(el);}
+function niceMax(v){const p=Math.pow(10,Math.floor(Math.log10(v)));const n=v/p;const m=n<=1?1:n<=2?2:n<=2.5?2.5:n<=5?5:10;return m*p;}
+function barChart(el,data,o={}){
+  const W=o.W||1080,H=o.H||300,pl=64,pr=16,pt=22,pb=58;
+  const iw=W-pl-pr,ih=H-pt-pb,n=data.length;
+  const max=niceMax(Math.max(...data.map(d=>d[1]),1));
+  const gap=iw/n,bw=Math.max(3.5,gap*(n>30?.62:.66));
+  const step=Math.ceil(n/24);
+  let s='<svg viewBox="0 0 '+W+' '+H+'" role="img">';
+  s+='<defs><linearGradient id="g'+(o.id||"b")+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+(o.c1||C.pri)+'"/><stop offset="1" stop-color="'+(o.c2||"#5aa5d8")+'" stop-opacity=".72"/></linearGradient></defs>';
+  for(let g=0;g<=4;g++){const y=pt+ih-ih*g/4;
+    s+='<line x1="'+pl+'" y1="'+y+'" x2="'+(W-pr)+'" y2="'+y+'" stroke="'+C.grid+'" stroke-width="1"/>';
+    s+='<text x="'+(pl-9)+'" y="'+(y+4)+'" text-anchor="end" font-size="11" fill="'+C.axis+'">'+nf(Math.round(max*g/4))+'</text>';}
+  data.forEach((d,i)=>{
+    const h=max?d[1]/max*ih:0,x=pl+gap*i+(gap-bw)/2,y=pt+ih-h;
+    const col=o.colorFn?o.colorFn(d,i):'url(#g'+(o.id||"b")+')';
+    s+='<g data-t="'+esc(d[0])+'：<b>'+nf(d[1])+'</b> '+(o.unit||"")+'">';
+    if(d[1]>0){s+='<rect x="'+x.toFixed(1)+'" y="'+y.toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+Math.max(h,1.5).toFixed(1)+'" rx="'+Math.min(3,bw/2).toFixed(1)+'" fill="'+col+'"/>';}
+    else{s+='<circle cx="'+(x+bw/2).toFixed(1)+'" cy="'+(pt+ih-2)+'" r="2.2" fill="'+C.hold+'"/>';}
+    s+='<rect x="'+(pl+gap*i).toFixed(1)+'" y="'+pt+'" width="'+gap.toFixed(1)+'" height="'+ih+'" fill="transparent"/>';
+    if(i%step===0)s+='<text x="'+(x+bw/2).toFixed(1)+'" y="'+(H-pb+20)+'" text-anchor="end" font-size="10.5" fill="'+C.axis+'" transform="rotate(-40 '+(x+bw/2).toFixed(1)+' '+(H-pb+20)+')">'+esc(d[0])+'</text>';
+    s+='</g>';});
+  s+='<line x1="'+pl+'" y1="'+(pt+ih)+'" x2="'+(W-pr)+'" y2="'+(pt+ih)+'" stroke="#b9c8d8" stroke-width="1.2"/></svg>';
+  put(el,s);
+}
+function areaChart(el,data,o={}){
+  const W=o.W||1080,H=o.H||300,pl=64,pr=16,pt=22,pb=58;
+  const iw=W-pl-pr,ih=H-pt-pb,n=data.length;
+  const max=niceMax(Math.max(...data.map(d=>d[1]),1));
+  const X=i=>pl+(n>1?iw*i/(n-1):iw/2),Y=v=>pt+ih-v/max*ih;
+  const pts=data.map((d,i)=>X(i).toFixed(1)+","+Y(d[1]).toFixed(1)).join(" ");
+  let s='<svg viewBox="0 0 '+W+' '+H+'" role="img"><defs><linearGradient id="a'+(o.id||"l")+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+(o.c1||C.pri)+'" stop-opacity=".38"/><stop offset="1" stop-color="'+(o.c1||C.pri)+'" stop-opacity=".02"/></linearGradient></defs>';
+  for(let g=0;g<=4;g++){const y=pt+ih-ih*g/4;
+    s+='<line x1="'+pl+'" y1="'+y+'" x2="'+(W-pr)+'" y2="'+y+'" stroke="'+C.grid+'"/>';
+    s+='<text x="'+(pl-9)+'" y="'+(y+4)+'" text-anchor="end" font-size="11" fill="'+C.axis+'">'+nf(Math.round(max*g/4))+'</text>';}
+  s+='<polygon points="'+pl+','+(pt+ih)+' '+pts+' '+(pl+iw)+','+(pt+ih)+'" fill="url(#a'+(o.id||"l")+')"/>';
+  s+='<polyline points="'+pts+'" fill="none" stroke="'+(o.c1||C.pri)+'" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>';
+  const step=Math.ceil(n/24);
+  data.forEach((d,i)=>{if(i%step===0)s+='<text x="'+X(i).toFixed(1)+'" y="'+(H-pb+20)+'" text-anchor="end" font-size="10.5" fill="'+C.axis+'" transform="rotate(-40 '+X(i).toFixed(1)+' '+(H-pb+20)+')">'+esc(d[0])+'</text>';});
+  data.forEach((d,i)=>{const hw=Math.max(iw/(n*2),8);let x0=X(i)-hw,wd=2*hw;
+    if(x0<pl){wd-=pl-x0;x0=pl;} if(x0+wd>pl+iw){wd=pl+iw-x0;}
+    s+='<g data-t="'+esc(d[0])+'：<b>'+nf(d[1])+'</b> '+(o.unit||"")+'"><circle cx="'+X(i).toFixed(1)+'" cy="'+Y(d[1]).toFixed(1)+'" r="3.1" fill="#fff" stroke="'+(o.c1||C.pri)+'" stroke-width="2"/><rect x="'+x0.toFixed(1)+'" y="'+pt+'" width="'+wd.toFixed(1)+'" height="'+ih+'" fill="transparent"/></g>';});
+  s+='<line x1="'+pl+'" y1="'+(pt+ih)+'" x2="'+(W-pr)+'" y2="'+(pt+ih)+'" stroke="#b9c8d8" stroke-width="1.2"/></svg>';
+  put(el,s);
+}
+function donut(el,segs,center,sub){
+  const tot=segs.reduce((a,b)=>a+b.v,0);let a0=-90;const R=92,r=58,cx=112,cy=112;
+  let s='<div style="display:flex;gap:22px;align-items:center;flex-wrap:wrap"><svg viewBox="0 0 224 224" width="224" height="224" role="img" style="width:224px;flex:none">';
+  segs.forEach(sg=>{const a1=a0+sg.v/tot*360;if(sg.v/tot>0.003){
+    const lg=(a1-a0)>180?1:0,rad=x=>x*Math.PI/180;
+    const x0=cx+R*Math.cos(rad(a0)),y0=cy+R*Math.sin(rad(a0)),x1=cx+R*Math.cos(rad(a1)),y1=cy+R*Math.sin(rad(a1));
+    const xi=cx+r*Math.cos(rad(a1)),yi=cy+r*Math.sin(rad(a1)),xj=cx+r*Math.cos(rad(a0)),yj=cy+r*Math.sin(rad(a0));
+    s+='<g data-t="'+esc(sg.l)+'：<b>'+nf(sg.v)+'</b>（'+(sg.v/tot*100).toFixed(1)+'%）"><path d="M'+x0.toFixed(1)+' '+y0.toFixed(1)+' A'+R+' '+R+' 0 '+lg+' 1 '+x1.toFixed(1)+' '+y1.toFixed(1)+' L'+xi.toFixed(1)+' '+yi.toFixed(1)+' A'+r+' '+r+' 0 '+lg+' 0 '+xj.toFixed(1)+' '+yj.toFixed(1)+' Z" fill="'+sg.c+'" stroke="#fff" stroke-width="2"/></g>';}
+    a0=a1;});
+  const cfs=String(center).length>7?21:26;
+  s+='<text x="112" y="109" text-anchor="middle" font-size="'+cfs+'" font-weight="700" fill="#12304d">'+esc(center)+'</text>';
+  s+='<text x="112" y="130" text-anchor="middle" font-size="11.5" fill="'+C.axis+'">'+esc(sub)+'</text></svg>';
+  s+='<div style="flex:1;min-width:180px;display:flex;flex-direction:column;gap:7px">';
+  segs.forEach(sg=>{s+='<div style="display:flex;align-items:center;gap:9px;font-size:13px"><i style="width:11px;height:11px;border-radius:3.5px;background:'+sg.c+';flex:none"></i><span style="flex:1;color:#3b4f63">'+esc(sg.l)+'</span><b style="font-variant-numeric:tabular-nums">'+nf(sg.v)+'</b><span style="color:'+C.axis+';font-size:11.5px;width:46px;text-align:right">'+(sg.v/tot*100).toFixed(1)+'%</span></div>';});
+  s+='</div></div>';
+  put(el,s);
+}
+function hbars(el,rows,o={}){
+  const max=Math.max(...rows.map(r=>r[1]),1);
+  let h='<div class="hbars">';
+  rows.forEach(r=>{const p=Math.max(r[1]/max*100,2),c=r[2]||C.pri;
+    h+='<div class="hbar"><span class="lb">'+esc(r[0])+'</span><span class="tr"><span class="fl" style="width:'+p+'%;background:linear-gradient(90deg,'+c+','+c+'cc)"></span><span class="vv'+(p<26?' o':'')+'">'+nf(r[1])+(o.unit||"")+'</span></span></div>';});
+  el.innerHTML=h+'</div>';
+}
+function spark(vals,color){
+  const w=96,h=34,max=Math.max(...vals,1),n=vals.length;
+  const X=i=>w*i/(n-1||1),Y=v=>h-3-v/max*(h-7);
+  const d=vals.map((v,i)=>(i?"L":"M")+X(i).toFixed(1)+" "+Y(v).toFixed(1)).join(" ");
+  return '<svg class="sp" viewBox="0 0 '+w+' '+h+'" preserveAspectRatio="none"><path d="'+d+' L'+w+' '+h+' L0 '+h+' Z" fill="'+color+'" opacity=".13"/><path d="'+d+'" fill="none" stroke="'+color+'" stroke-width="1.8" stroke-linejoin="round"/></svg>';
+}
+/*<<<BLOCK:DERIV>>>*/
+const num=s=>Number(String(s==null?"":s).replace(/,/g,""))||0;
+const PB_TOT=275600, SS_TOT=353663, MS_TOT=1461208, IN_TOT=339542, MP_D_TOT=4213, MP_HL="9/4";
+const TAIL={"pb": "11/23", "ss": "11/21", "ms": "11/21", "mp": "11/2", "inert": "11/24", "t3021": "17 批次 · 汕尾 9 · 汕頭 3 · 珠海 5"};
+const META={"range": "2026-05-16 ~ 2026-11-24", "batch": "263 批", "tBatch": "共 263 批", "tFill": "估算累計 1,814,871 m³", "tArea": "累計 275,600 根", "tDaily": "2026-08-03 ~ 11-23", "mSep": "9 月為 1–27 日日報加總。"};
+const NOTES={"snapFoot": "惰性物料 9/15、10/3、11/14~11/15、11/21 受下雨影響無法轉運，9/26、10/1、10/18 為強制性假期；10/7~10/9 皮帶機維修；跨路段皮帶機 10/21 起全速（約 7,156.8 m³/日）；11/18、11/20 因雨縮短運轉。截至 11/24 累計運輸方量 339,542.4 m³（日報明細逐日合計，與表尾一致）。11 月起各項目標註「等待承建商提交日報表再進一步核對工作數量」。", "dashNote": "機制砂砂源地新會泰盛 #1 判定不合格並拒收；城投奕達 #5 含泥量未合格、後續停止供應；機制砂來料已列至 #510，初檢結果統計累計抽檢 510 個：含泥量不合格 30 個（5.9%）、最大粒徑 14 個（3%）、內摩擦角 0.7%、滲透係數 0%。海砂估算累計 353,663 m³、機制砂估算累計 1,461,208 m³。", "t3032": "新版報表為逐批列表（#1~#510）；累計抽檢 510 個：含泥量不合格 30 個（5.9%）、最大粒徑 14 個（3%）、內摩擦角 0.7%、滲透係數 0%；#472~#510 測試中；#5 復檢不合格拒收。", "w402": "10/31~11/2 承建商暫將海砂用作機制砂泵送至 C 區，數量按機制砂計算；11/3 起恢復海砂吹填並標註「等待承建商提交日報表再進一步核對工作數量」；估算累計含 C1 區 55,500 m³，月度累計 263,163 m³、估算累計 353,663 m³。", "w403": "估算累計含 C1 區 189,620 m³、C2 區 313,914 m³，合計 1,461,208 m³（月度累計 1,159,208 m³）；10/31 起每日吹填量標註「等待承建商提交日報表再進一步核對工作數量」。", "w404": "月度僅列至 8 月：3.23~3.31＝78 · 4 月＝350 · 5 月＝365 · 6 月＝939 · 7 月＝1,371 · 8 月＝3,064，合計 6,167 組；9/1 起列於日報（日合計 4,213 組），二者相加為 10,380 組。報表所載總量 8,804 組計至 9/30。", "w405": "9/15、10/3、11/14~11/15、11/21 受下雨影響無法轉運；9/26、10/1、10/18 為強制性假期；10/7~10/9 皮帶機維修；跨路段皮帶機 10/21 起全速；11/18、11/20 因雨縮短運轉。11 月起標註「等待承建商提交日報表再進一步核對工作數量」。"};
+const DSTATUS={tot:"263",segs:[{l:"完成流轉（歸檔／閉合）",v:130,c:C.ok},{l:"審批中（OA 系統流程）",v:75,c:C.pri},{l:"測試中",v:58,c:C.warn}]};
+const DFILL={tot:"1,814,871",segs:[{l:"機制砂",v:1461208,c:C.teal},{l:"海砂",v:353663,c:C.warn}]};
+const D301={tot:"46",segs:[{l:"完成流轉（歸檔／閉合）",v:19,c:C.ok},{l:"審批中（OA 系統流程）",v:14,c:C.pri},{l:"測試中",v:13,c:C.warn}]};
+const D302={tot:"72",segs:[{l:"汕尾",v:53,c:C.teal},{l:"汕頭",v:15,c:C.pri},{l:"—",v:4,c:C.warn}]};
+const D3031={tot:"82",segs:[{l:"歸檔／閉合 · 合格",v:65,c:C.ok},{l:"OA 系統流程審批中",v:14,c:C.pri}]};
+const D3032={tot:"510",segs:[{l:"含泥量不合格",v:28,c:C.warn},{l:"最大粒徑不合格",v:13,c:C.cond},{l:"其餘合格",v:469,c:C.ok}]};
+const D305={tot:"14",segs:[{l:"歸檔 · 合格",v:7,c:C.ok},{l:"復檢通過 · 滿足要求",v:1,c:C.cond},{l:"測試中",v:6,c:C.warn}]};
+/*<<<END:DERIV>>>*/
+/* ============================================================ 頁 1 */
+/*<<<BLOCK:KPI>>>*/
+const KPI=[
+ {t:"排水板累計完成",v:"275,600",u:"根",n:"10 月（1–31 日）73,208 · 11 月（1–24 日）12,945",p:100,c:C.pri,ic:"board"},
+ {t:"機制砂吹填累計",v:"1,461,208",u:"m³",n:"估算值 · 月度累計 1,159,208",p:100,c:C.teal,ic:"layer"},
+ {t:"海砂吹填累計",v:"353,663",u:"m³",n:"估算值 · 月度累計 263,163",p:100,c:C.warn,ic:"drop"},
+ {t:"水泥攪拌樁總量",v:"10,380",u:"組",n:"8 月 3,064 · 日報（9/1~11/2）4,213",p:10,c:C.cond,ic:"grid"},
+ {t:"惰性物料轉運累計",v:"339,542",u:"m³",n:"本月（1–24 日）135,638",p:34,c:C.pink,ic:"truck"},
+ {t:"檢測批次（來料 / 現場）",v:"263",u:"批",n:"完成流轉 130 批 · 審批中 75 批",p:49,c:C.ok,ic:"flask"}];
+/*<<<END:KPI>>>*/
+$("#kpis").innerHTML=KPI.map(k=>'<div class="kpi"><div class="bar-top" style="background:linear-gradient(90deg,'+k.c+','+k.c+'55)"></div>'
+ +'<div class="hd"><div class="ic" style="background:linear-gradient(135deg,'+k.c+','+k.c+'b0);color:#fff">'+ico(k.ic)+'</div>'
+ +'<div class="tt"><div class="t">'+k.t+'</div></div></div>'
+ +'<div class="v" style="color:'+k.c+'">'+k.v+'<small>'+k.u+'</small></div>'
+ +'<div class="n">'+k.n+'</div><div class="track"><i style="width:'+k.p+'%;background:'+k.c+'"></i></div></div>').join("");
+
+/*<<<BLOCK:SNAP>>>*/
+const SNAP=[
+ {l:"排水板",d:"11/23",v:"170",u:"根",prev:228,prevv:"228",pd:"11/22",c:C.pri,sp:[714,746,503,98,228,170]},
+ {l:"海砂吹填",d:"11/21",v:"10,600",u:"m³",prev:5500,prevv:"5,500",pd:"11/20",c:C.warn,sp:[9200,7000,3000,4200,5500,10600]},
+ {l:"機制砂吹填",d:"11/21",v:"11,500",u:"m³",prev:16700,prevv:"16,700",pd:"11/20",c:C.teal,sp:[3500,14000,19500,12700,16700,11500]},
+ {l:"水泥攪拌樁",d:"11/2",v:"13",u:"組",prev:27,prevv:"27",pd:"11/1",c:C.cond,sp:[10,19,20,22,27,13]},
+ {l:"惰性物料轉運",d:"11/24",v:"7,157",u:"m³",prev:7157,prevv:"7,157",pd:"11/23",c:C.pink,sp:[4260,7157,2556,7157,7157,7157]}];
+const SNAPDT="排水板 11/23 · 機制砂 11/21 · 惰性物料 11/24 · 海砂 11/21 · 攪拌樁 11/2";
+/*<<<END:SNAP>>>*/
+$("#snapDate").textContent=SNAPDT;
+$("#latest").innerHTML=SNAP.map(s=>{
+  const cv=Number(String(s.v).replace(/,/g,""));
+  const dv=s.prev?Math.round((cv-s.prev)/s.prev*1000)/10:0;
+  const cls=dv>0?"up":dv<0?"down":"flat";
+  const sign=dv>0?"▲ +":dv<0?"▼ ":"— ";
+  return '<div class="ldc"><div class="d">'+s.d+'</div><div class="l">'+s.l+'</div>'
+   +'<div class="v" style="color:'+s.c+'">'+s.v+'<small>'+s.u+'</small></div>'
+   +'<span class="dl '+cls+'">'+sign+(dv?Math.abs(dv)+"%":"")+'</span>'
+   +(s.prevv?'<div class="pv">前一日 <i>'+esc(s.pd)+'</i><b>'+s.prevv+'</b><i>'+s.u+'</i></div>':'')
+   +spark(s.sp,s.c)+'</div>';}).join("");
+$("#snapFoot").innerHTML=NOTES.snapFoot;
+
+donut($("#dStatus"),DSTATUS.segs,DSTATUS.tot,"批次");
+/*<<<BLOCK:ST_ROWS>>>*/
+const ST_ROWS=[
+ ["排水板（來料）", 46, 19, 14, 13, 0, 0],
+ ["海砂（砂源）", 17, 7, 2, 8, 0, 0],
+ ["海砂（來料）", 72, 16, 34, 22, 0, 0],
+ ["機制砂（砂源）", 82, 65, 14, 3, 0, 0],
+ ["機制砂（來料）", 26, 15, 8, 3, 0, 0],
+ ["水泥攪拌樁（現場）", 6, 1, 2, 3, 0, 0],
+ ["土工布（來料）", 14, 7, 1, 6, 0, 0]];
+/*<<<END:ST_ROWS>>>*/
+$("#tbStatus").innerHTML=ST_ROWS.map(r=>'<tr><td class="l b">'+r[0]+'</td>'+r.slice(1).map((v,i)=>'<td>'+(v?'<span class="chipv'+(i===0?' g':i===1?'':i===2?' o':i===3?' n':' p')+'">'+v+'</span>':'<span class="pill st-hold">—</span>')+'</td>').join("")+'</tr>').join("")
+ +'<tr class="sum"><td class="l">合計</td>'+[1,2,3,4,5].map(i=>'<td>'+ST_ROWS.reduce((a,r)=>a+r[i+1],0)+'</td>').join("")+'</tr>';
+
+donut($("#dFill"),DFILL.segs,DFILL.tot,"m³ 合計");
+$("#updTop").textContent=UPD;$("#updFoot").textContent=UPD;$("#mPeriod").textContent=UPD;
+$("#mRange").textContent=META.range;$("#mBatch").textContent=META.batch;
+$("#tBatch").textContent=META.tBatch;$("#tFill").textContent=META.tFill;
+$("#tArea").textContent=META.tArea;$("#tDaily").textContent=META.tDaily;
+$("#dashNote").innerHTML=NOTES.dashNote;
+donut($("#dArea"),PB_ZONE.map((z,i)=>({l:z[0],v:z[1],c:PAL[i%PAL.length]})),nf(PB_TOT),"根");
+
+function drawDash(){const el=$("#chDash");areaChart(el,PB_D,{id:"dash",unit:"根",c1:C.pri});}
+drawDash();
+hbars($("#hMonth"),PB_M.map((r,i)=>[r[0],r[1],PAL[i%PAL.length]]),{unit:" 根"});
+
+/*<<<BLOCK:TODO>>>*/
+const TODO=[
+ {c:C.warn,t:"排水板",d:"10/28~11/2 承建商安排收工作、無完成量；11/3 起標註「等待承建商提交日報表再進一步核對工作數量」；11/20~11/21 機械維修保養；截至 11/24 累計 275,600 根"},
+ {c:C.warn,t:"海砂",d:"10/31~11/2 海砂暫用作機制砂泵送 C 區；11/3 起每日吹填量待承建商提交日報表核對；截至 11/24 估算累計 353,663 m³"},
+ {c:C.warn,t:"機制砂",d:"11/3 起每日吹填量待承建商提交日報表核對；截至 11/24 估算累計 1,461,208 m³"},
+ {c:C.cond,t:"水泥攪拌樁",d:"報表總量 8,804 組計至 9/30；9/1~11/3 日報合計 4,213 組待報表確認（累計 10,380 組）"},
+ {c:C.pri,t:"排水板現場驗收",d:"後續日期仍在等待承建商提交的驗收記錄"},
+ {c:C.bad,t:"機制砂來料",d:"#472~#510 陸續送檢測試中；初檢累計抽檢 510 個"},
+ {c:C.hold,t:"惰性物料檢測",d:"來源地／來料檢測均未開始，監理待復核、PM 未確認"}];
+/*<<<END:TODO>>>*/
+$("#todo").innerHTML='<div style="display:flex;flex-direction:column;gap:8px;margin-top:4px">'+TODO.map(t=>
+ '<div style="display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:11px;padding:9px 13px;background:linear-gradient(180deg,#fff,#f9fbfe)">'
+ +'<span style="width:9px;height:9px;border-radius:50%;background:'+t.c+';flex:none;margin-top:7px"></span>'
+ +'<div style="min-width:0"><b style="font-size:13px">'+t.t+'</b><div style="font-size:12.5px;color:var(--sub);line-height:1.5">'+t.d+'</div></div></div>').join("")+'</div>';
+
+/* ============================================================ 頁 2 */
+$("#chipSpec").innerHTML=[["s-chg","設計變更"],["sp1","說明1 排水板"],["sp2","說明2 海砂"],["sp3","說明3 機制砂"],["sp4","說明4 攪拌樁"],["sp5","說明5 土工布"],["sp6","說明6 惰性物料"],["sp7","說明7 雜項"],["s-cat3","檢測項目目錄"],["s-cat4","作業項目目錄"]]
+ .map(x=>'<button class="chip" data-go="'+x[0]+'">'+x[1]+'</button>').join("");
+const SICONS={
+ board:'<path d="M4 20V9l8-5 8 5v11"/><path d="M9 20v-6h6v6"/>',
+ drop:'<path d="M12 3s6 6.7 6 10.6A6 6 0 0 1 6 13.6C6 9.7 12 3 12 3z"/>',
+ layers:'<path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5"/>',
+ grid:'<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/>',
+ weave:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 5v14M12 5v14M17 5v14"/>',
+ truck:'<path d="M3 7h11v9H3z"/><path d="M14 10h4l3 3v3h-7z"/><circle cx="7" cy="18" r="1.6"/><circle cx="17.5" cy="18" r="1.6"/>',
+ tool:'<path d="M14.7 6.3a4 4 0 0 0 5 5L21 21H3l9.7-9.7a4 4 0 0 1 2 -5z"/>',
+ edit:'<path d="M4 20h4L20 8l-4-4L4 16v4z"/><path d="M14 6l4 4"/>',
+ list:'<path d="M8 6h13M8 12h13M8 18h13"/><path d="M3 6h.01M3 12h.01M3 18h.01"/>'};
+const SOV=[["s-chg",CHG.length,"設計變更項目",C.cond,"edit"],
+           ["sp1",SPECS.length,"材料檢測說明",C.pri,"list"],
+           ["s-cat3",CAT3.length,"檢測項目",C.teal,"grid"],
+           ["s-cat4",CAT4.length,"作業項目",C.warn,"truck"]];
+$("#sovSpec").innerHTML=SOV.map(o=>'<button class="sovb" data-go="'+o[0]+'" style="--sc:'+o[3]+'">'
+ +'<span class="si"><svg viewBox="0 0 24 24">'+SICONS[o[4]]+'</svg></span>'
+ +'<span><span class="sn">'+o[1]+'</span><div class="sl">'+o[2]+'</div></span>'
+ +'<span class="go">查看 →</span></button>').join("");
+
+const CHGC=[C.cond,C.pri,C.warn,C.ok];
+function chgName(c){return c.before?c.before.cap.split(" (")[0]:c.t;}
+$("#chgJump").innerHTML=CHG.map(c=>'<button class="jb" data-go="chg'+c.n+'" style="--jc:'+CHGC[(c.n-1)%CHGC.length]+'"><span class="n">'+c.n+'</span><span>'+esc(chgName(c))+'</span></button>').join("");
+function bodyHtml(b){return b.map(function(x){
+  if(x.h!=null)return '<div class="vbh">'+esc(x.h)+'</div>';
+  if(x.r)return '<div class="vbl"><span>'+esc(x.r[0])+'</span><b>'+esc(x.r[1])+'</b></div>';
+  if(x.li!=null)return '<div class="vli">'+esc(x.li)+'</div>';
+  return '<div class="vbp">'+esc(x.p)+'</div>';}).join("");}
+function chgFlow(f){return f.map(function(s){
+  var init=(s.who==="承建發起");
+  var h='<div class="fstep"><div class="fwho">'+esc(s.who)+'</div>';
+  if(s.date)h+='<div class="fr"><span class="fk">'+(init?"發起日期":"確認日期")+'：</span>'+esc(s.date)+'</div>';
+  if(s.doc)h+='<div class="fr"><span class="fk">文件編號：</span>'+esc(s.doc)+'</div>';
+  if(s.basis)h+='<div class="fr"><span class="fk">'+(init?"發起依據":"確認依據")+'：</span>'+esc(s.basis)+'</div>';
+  if(s.concl)h+='<div class="fr"><span class="fk">結論：</span>'+esc(s.concl)+'</div>';
+  if(s.agree)h+='<div class="fr"><span class="fk">是否同意：</span>'+esc(s.agree)+'</div>';
+  return h+'</div>';}).join("");}
+$("#chgList").innerHTML='<div class="tnote">'+esc(CHG1NOTE)+'</div>'+CHG.map(c=>'<div class="acc anchor" id="chg'+c.n+'" style="--ac:'+CHGC[(c.n-1)%CHGC.length]+'"><div class="hd"><span class="no">'+c.n+'</span><span class="tt">'+esc(c.t)+'<span class="pv">'+esc(c.flow[0].date)+' · '+esc(c.flow[0].doc)+'</span></span>'
+ +'<svg class="ar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg></div>'
+ +'<div class="bd"><div class="inner">'
+ +(c.before?'<div class="ba"><div class="bacol"><div class="bacap b">'+esc(c.before.cap)+'</div>'+bodyHtml(c.before.body)+'</div><div class="bacol"><div class="bacap a">'+esc(c.after.cap)+'</div>'+bodyHtml(c.after.body)+'</div></div>':'')
+ +(c.key?'<div class="ckey"><div class="ckh">主要指標變化</div>'+c.key.map(l=>'<div class="ckl">'+esc(l)+'</div>').join("")+'</div>':'')
+ +chgFlow(c.flow)
+ +'</div></div></div>').join("");
+$("#specJump").innerHTML=SPECS.map(s=>'<button class="jb" data-go="sp'+s.n+'" style="--jc:'+PAL[(s.n-1)%PAL.length]+'"><span class="n">'+s.n+'</span><span>'+esc(s.t)+'</span></button>').join("");
+function specBody(s){var lastCat=null;return s.sec.map(function(x){
+  var h='<div class="srow">';
+  if(x.cat&&x.cat!==lastCat)h+='<div class="scat">'+esc(x.cat)+'</div>';
+  lastCat=x.cat||lastCat;
+  h+='<div class="sproj">'+esc(x.proj)+'</div><div class="sbody">'+bodyHtml(x.body)+'</div>';
+  if(x.ref)h+='<div class="smeta"><span>技術規範參考：</span>'+esc(x.ref)+'</div>';
+  if(x.proc)h+='<div class="smeta"><span>實施過程簡述：</span>'+esc(x.proc)+'</div>';
+  return h+'</div>';}).join("");}
+$("#specList").innerHTML=SPECS.map(s=>'<div class="acc anchor" id="sp'+s.n+'" style="--ac:'+PAL[(s.n-1)%PAL.length]+'"><div class="hd"><span class="no">'+s.n+'</span><span class="tt">'+esc(s.t)+'<span class="pv">'+s.sec.length+' 行檢測內容</span></span>'
+ +'<svg class="ar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg></div>'
+ +'<div class="bd"><div class="inner">'+specBody(s)+'</div></div></div>').join("");
+$("#segCat").innerHTML=[["all","全部 22"],["land","陸域形成 12"],["apron","機坪 10"]].map((x,i)=>'<button class="'+(i?"":"on")+'" data-c="'+x[0]+'">'+x[1]+'</button>').join("");
+function drawCat(f){$("#cat3").innerHTML=CAT3.filter(c=>f==="all"||(f==="land"?c[1].indexOf("陸域")>=0:c[1].indexOf("機坪")>=0))
+  .map(c=>'<div class="cat"><span class="n">'+(CAT3.indexOf(c)+1)+'</span><div><b>'+c[0]+'</b><div class="ph">'+c[1]+'</div></div></div>').join("");}
+drawCat("all");
+$("#segCat").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+  $("#segCat").querySelectorAll("button").forEach(x=>x.classList.remove("on"));b.classList.add("on");drawCat(b.dataset.c);});
+$("#cat4").innerHTML=CAT4.map((c,i)=>'<div class="cat"><span class="n">'+(i+1)+'</span><div><b>'+c+'</b><div class="ph">'+CAT4_DESC[i]+'</div></div></div>').join("");
+document.addEventListener("click",e=>{
+  const h=e.target.closest(".acc>.hd");
+  if(h){const a=h.parentElement;const was=a.classList.contains("open");
+    a.parentElement.querySelectorAll(".acc.open").forEach(x=>x.classList.remove("open"));
+    if(!was){a.classList.add("open");}}
+});
+
+/* ============================================================ 頁 3 */
+$("#chipTest").innerHTML=[["t301","排水板"],["t3021","海砂砂源"],["t302","海砂來料"],["t3031","機制砂砂源"],["t3032","機制砂來料"],["t304","水泥攪拌樁"],["t305","土工布"],["t306","惰性物料"]]
+ .map(x=>'<button class="chip" data-go="'+x[0]+'">'+x[1]+'</button>').join("");
+const H301=[{t:"批次",l:1},{t:"流程狀態",pill:1,l:1},{t:"數量",num:1},{t:"送檢時間"},{t:"初步結果",res:1},{t:"未通過指標",l:1},{t:"復檢狀態",res:1},{t:"應用區域"},{t:"最終結果",res:1},{t:"監理復核"},{t:"PM 確認"},{t:"品牌"},{t:"使用狀態"}];
+const H3021=[{t:"批次",l:1},{t:"砂源地"},{t:"流程狀態",pill:1,l:1},{t:"送檢時間"},{t:"初步結果",res:1},{t:"未通過指標 / 設計說明",l:1},{t:"復檢狀態",res:1},{t:"應用區域"},{t:"最終報告結果",res:1},{t:"監理復核"},{t:"PM 確認"}];
+const H302=[{t:"批次",l:1},{t:"流程狀態",pill:1,l:1},{t:"進場數量",num:1},{t:"送檢時間"},{t:"初步結果",res:1},{t:"未通過指標 / 設計說明",l:1},{t:"復檢狀態",res:1},{t:"應用區域"},{t:"最終報告結果",res:1,l:1},{t:"監理復核"},{t:"PM 確認"},{t:"砂源地"}];
+const H3031=[{t:"批次",l:1},{t:"送檢時間"},{t:"流程狀態",pill:1,l:1},{t:"含泥量初檢",res:1},{t:"未通過指標",l:1},{t:"復檢狀態",res:1},{t:"最終結果",res:1},{t:"監理復核"},{t:"PM 確認"}];
+const H3032=[{t:"批次範圍",l:1},{t:"數量（萬 m³）",num:1},{t:"送檢時間",l:1},{t:"流程狀態",pill:1,l:1},{t:"含泥量初檢",res:1},{t:"未通過指標",l:1},{t:"復檢狀態",res:1},{t:"應用區域",l:1},{t:"最終結果",res:1},{t:"監理復核"},{t:"PM 確認",l:1}];
+const H304=[{t:"批次",l:1},{t:"流程狀態",pill:1,l:1},{t:"施工總數量",num:1},{t:"取芯驗收時間",l:1},{t:"檢測數量",num:1},{t:"初步結果",res:1},{t:"復檢狀態",res:1},{t:"應用區域"},{t:"最終結果",res:1},{t:"分判公司"},{t:"監理復核"},{t:"PM 確認"}];
+const H305=[{t:"批次",l:1},{t:"品牌"},{t:"流程狀態",pill:1,l:1},{t:"數量",num:1},{t:"送檢時間"},{t:"檢測數量",num:1},{t:"初步結果",res:1},{t:"未通過指標",l:1},{t:"復檢狀態",res:1},{t:"應用區域",l:1},{t:"最終報告",res:1},{t:"監理復核"},{t:"PM 確認"}];
+
+let tb="";
+tb+='<div class="card anchor" id="t301"><h2><span class="dot"></span>排水板 · 來料檢測<span class="tail">累計 '+T301.cum+' 萬米 · '+T301.rows.length+' 批次</span></h2>'
+ +'<div class="desc">同批次生產每 20 萬延米抽樣一次；第 23~25 批抽檢雙倍。品牌：中聯。</div>'
+ +'<div class="grid g2"><div><div class="desc" style="margin:2px 0 0">批次流轉狀態</div><div id="d301"></div></div>'
+ +'<div><div class="desc" style="margin:2px 0 0">各批次到貨量（萬米）</div><div class="cbox" id="b301" style="margin-top:0"></div></div></div>'
+ +tbl(H301,T301.rows,{minW:1260,fid:"f301",filter:4,rowClass:r=>r[4]==="不合格"?"hl-warn":""})
+ +'<div class="foot">'+esc(T301.note)+'</div></div>';
+tb+='<div class="card anchor" id="t3021"><h2><span class="dot"></span>海砂 · 砂源檢測<span class="tail">'+TAIL.t3021+'</span></h2>'
+ +'<div class="desc">砂源地砂質檢測：同一砂源按 10,000 m³ 取 1 個試樣；全部符合調整指標。</div>'
+ +tbl(H3021,T3021,{minW:1080,fid:"f3021",filter:4})+'</div>';
+tb+='<div class="card anchor" id="t302"><h2><span class="dot"></span>海砂 · 來料檢測<span class="tail">累計 '+T302.cum+' m³ · '+T302.rows.length+' 批次</span></h2>'
+ +'<div class="desc">進場砂質檢測：取樣不少於 30kg，每 5,000 m³ 測試 1 次，合格率不小於 95%。</div>'
+ +'<div class="grid g2"><div><div class="desc" style="margin:2px 0 0">各批次進場量（m³）</div><div class="cbox" id="b302" style="margin-top:0"></div></div>'
+ +'<div><div class="desc" style="margin:2px 0 0">砂源地批次分佈</div><div id="d302"></div></div></div>'
+ +tbl(H302,T302.rows,{minW:1180,fid:"f302",filter:4})
+ +'<div class="foot">'+esc(T302.note)+'</div></div>';
+tb+='<div class="card anchor" id="t3031"><h2><span class="dot"></span>機制砂 · 砂源檢測<span class="tail">'+T3031.length+' 個砂源地 · '+T3031_STAT.n+' 批次</span></h2>'
+ +'<div class="desc">點擊砂源地按鈕切換查看該砂源批次明細；含泥量初檢不合格比例 '+T3031_STAT.bad+'。</div>'
+ +'<div class="split"><div><div class="desc" style="margin:2px 0 0">各砂源地批次數</div><div id="h3031"></div></div>'
+ +'<div><div class="desc" style="margin:2px 0 0">批次結果構成</div><div id="d3031"></div></div></div>'
+ +'<div id="srcSel" style="margin-top:14px;display:flex;flex-wrap:wrap;gap:8px"></div><div id="srcTbl"></div>'
+ +'<div class="foot">新會泰盛 #1 判定不合格並拒收該類別機制砂；肇慶星源 #10~#13 部分指標未通過、進行復檢；清遠持恆 #24、#25 復檢結果通過。</div></div>';
+tb+='<div class="card anchor" id="t3032"><h2><span class="dot"></span>機制砂 · 來料檢測<span class="tail">'+T3032.length+' 個批次組 · '+T3032_STAT.sum+' 萬 m³</span></h2>'
+ +'<div class="desc">按進場批次範圍彙總（每 5,000 m³ 抽檢 1 次）；底色標記為曾出現指標未合格的批次組。</div>'
+ +'<div class="grid g2" style="margin-top:4px">'
+ +'<div><div class="desc" style="margin:2px 0 0">各批次組進場量（萬 m³）</div><div class="cbox" id="b3032" style="margin-top:0"></div></div>'
+ +'<div><div class="desc" style="margin:2px 0 0">初檢結果統計</div><div id="d3032"></div></div></div>'
+ +tbl(H3032,T3032,{minW:1240,fid:"f3032",filter:4,rowClass:r=>/不合格/.test(r[4])?"hl-warn":""})
+ +'<div class="foot">累計抽檢 '+T3032_STAT.n+' 個樣品：含泥量不合格 '+T3032_STAT.badClay+' 個（'+T3032_STAT.badClayPct+'）、最大粒徑不合格 '+T3032_STAT.badSize+' 個（'+T3032_STAT.badSizePct+'。 '+esc(NOTES.t3032)+'</div></div>';
+tb+='<div class="card anchor" id="t304"><h2><span class="dot"></span>水泥攪拌樁 · 現場檢測<span class="tail">'+T304.length+' 批次 · '+nf(T304.reduce((a,r)=>a+num(r[2]),0))+' 根</span></h2>'
+ +'<div class="desc">鑽孔取芯檢查成樁效果及芯樣 UCS 強度，檢驗數量不少於施工總樁數 1.0%。</div>'
+ +'<div class="split"><div><div class="desc" style="margin:2px 0 0">各批次施工總數量（根）</div><div id="h304"></div></div>'
+ +'<div><div class="desc" style="margin:2px 0 0">取芯完成進度</div><div id="h304b"></div></div></div>'
+ +tbl(H304,T304,{minW:1180,fid:"f304",filter:5})+'</div>';
+tb+='<div class="card anchor" id="t305"><h2><span class="dot"></span>土工布 · 來料檢測<span class="tail">累計 '+T305.cum+' 萬 m² · '+T305.rows.length+' 批次</span></h2>'
+ +'<div class="desc">品牌：儀征榮川。230g/m² 防老化丙綸編織布；#9 批次 98.2 萬 m² 分兩部分抽檢（#172~#221 / #222~#271，各 50 個樣）。</div>'
+ +'<div class="split"><div><div class="desc" style="margin:2px 0 0">各批次數量（萬 m²）</div><div id="h305"></div></div>'
+ +'<div><div class="desc" style="margin:2px 0 0">批次結果</div><div id="d305"></div></div></div>'
+ +tbl(H305,T305.rows,{minW:1240,fid:"f305",filter:6})+'</div>';
+tb+='<div class="card anchor" id="t306"><h2><span class="dot"></span>惰性物料 · 來源地 / 來料檢測</h2>'
+ +'<div class="grid g2" style="margin-top:6px">'
+ +'<div class="note g" style="margin:0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 8v5M12 16h.01"/><circle cx="12" cy="12" r="9"/></svg><div><b>來源地檢測</b><br>來源地：環保局堆填區　累計總數量 0 m³<br>流程狀態：未開始　監理復核：待復核　PM 確認：未確認</div></div>'
+ +'<div class="note g" style="margin:0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 8v5M12 16h.01"/><circle cx="12" cy="12" r="9"/></svg><div><b>來料檢測</b><br>來源地：環保局堆填區　累計總數量 0 m³<br>流程狀態：未開始　監理復核：待復核　PM 確認：未確認</div></div>'
+ +'</div></div>';
+$("#testBody").innerHTML=tb;
+
+donut($("#d301"),D301.segs,D301.tot,"批次列");
+barChart($("#b301"),T301.rows.map(r=>[r[0],Number(r[2])||0]),{H:250,W:520,unit:" 萬米",id:"b301",c1:C.pri,c2:"#6fb0dd"});
+donut($("#d302"),D302.segs,D302.tot,"批次");
+barChart($("#b302"),T302.rows.map(r=>[r[0],Number(String(r[2]).replace(/,/g,""))||0]),{H:250,W:520,unit:" m³",id:"b302",c1:C.teal,c2:"#5ec2b8"});
+hbars($("#h3031"),T3031.map((g,i)=>[g.src,g.rows.length,PAL[i%PAL.length]]));
+donut($("#d3031"),D3031.segs,D3031.tot,"批次");
+(function(){
+  $("#srcSel").innerHTML=T3031.map((g,i)=>'<button class="chip'+(i?"":" on")+'" data-src="'+i+'">'+esc(g.src)+'（'+g.rows.length+' 批）</button>').join("");
+  const show=i=>{const g=T3031[i];$("#srcTbl").innerHTML=tbl(H3031,g.rows,{cap:g.src+" · 批次明細",minW:880,fid:"f3031",filter:3,
+    rowClass:r=>/不合格/.test(r[3])?"hl-bad":/未通過|復檢/.test(r[2])?"hl-warn":""});
+    const w=$("#srcTbl .ftools");if(w)applyFilter(w);};
+  show(0);
+  $("#srcSel").addEventListener("click",e=>{const b=e.target.closest("[data-src]");if(!b)return;
+    $("#srcSel").querySelectorAll(".chip").forEach(c=>c.classList.remove("on"));b.classList.add("on");show(+b.dataset.src);});
+})();
+barChart($("#b3032"),T3032.map(r=>[r[0],Number(r[1])||0]),{H:230,W:520,unit:" 萬 m³",id:"b3032",c1:C.cond,c2:"#a99ae8",colorFn:(d,i)=>/不合格/.test(T3032[i][4])?C.warn:'url(#gb3032)'});
+donut($("#d3032"),D3032.segs,D3032.tot,"抽檢樣品");
+hbars($("#h304"),T304.map(r=>[("#"+r[0]),Number(r[2])||0,C.pri]),{unit:" 根"});
+hbars($("#h304b"),T304.map(r=>{const m=/完成\s*(\d+)/.exec(String(r[4]));const need=/(\d+)/.exec(String(r[4]));
+  return m?["#"+r[0]+" 取芯 "+m[1]+"/"+need[1],+m[1],+m[1]?C.teal:C.hold]:null;}).filter(Boolean),{unit:" 根"});
+hbars($("#h305"),T305.rows.map(r=>[r[0].replace(/（.*/,""),Number(r[3])||0,C.cond]),{unit:" 萬m²"});
+donut($("#d305"),D305.segs,D305.tot,"批次");
+
+/* ---------- 原始表格（收合式）：數據由 BLOCK:RAW / Excel 提供 ---------- */
+function rawFold(id,title,head,rows,minW,note){
+  return '<details class="rawfold" id="'+id+'"><summary><span>'+esc(title)
+    +'</span><span class="rf-n">'+rows.length+' 行 · 點擊展開</span>'
+    +'<svg class="rf-ar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>'
+    +'</summary><div class="rf-body">'+tbl(head,rows,{minW:minW,cap:title})
+    +(note?'<div class="foot">'+esc(note)+'</div>':'')+'</div></details>';
+}
+function nc(label){return {t:label,num:1};}
+const N_PB=["南堤堰亞明","南堤堰萬為","北堤堰亞明","北堤堰萬為","D1 亞明","D1 萬為","D2 亞明","D2 萬為","D3a 亞明","D3a 萬為","D3b 亞明","D3b 萬為","D4a 亞明","D4a 萬為","當天亞明","當天萬為","分區合計"];
+const N_AC=["南堤堰驗收","南堤堰抽檢","北堤堰驗收","北堤堰抽檢","D1 驗收","D1 抽檢","D2 驗收","D2 抽檢","D3a 驗收","D3a 抽檢","D3b 驗收","D3b 抽檢","D4a 驗收","D4a 抽檢"];
+const N_ZONE=["D1","D2","D3a","D3b","D4a","D4b","C1","C2"];
+const RH_PB=[{t:"日期",l:1}].concat(N_PB.map(nc)).concat([{t:"備註",l:1}]);
+const RH_AC=[{t:"日期",l:1}].concat(N_AC.map(nc)).concat([{t:"結果"},{t:"復檢狀態"},{t:"備註",l:1}]);
+const RH_SS=[{t:"日期",l:1}].concat(N_ZONE.map(nc)).concat([nc("當天合計(m³)"),{t:"備註",l:1}]);
+const RH_MP=[{t:"日期",l:1},nc("D3a 亞明"),nc("D3a 廣東基礎"),nc("南堤堰亞明"),nc("南堤堰廣東基礎"),nc("D3a 中岩"),nc("日合計(組)"),nc("總量(組)"),{t:"備註",l:1}];
+const RH_IN=[{t:"日期",l:1},nc("10m³ 車數"),nc("20m³ 車數"),nc("跨路段皮帶機"),nc("當天運輸方量(m³)"),{t:"備註",l:1}];
+
+/* ============================================================ 頁 4 */
+$("#chipWork").innerHTML=[["w401","排水板"],["w4012","排水板驗收"],["w402","海砂"],["w403","機制砂"],["w404","水泥攪拌樁"],["w405","惰性物料"]]
+ .map(x=>'<button class="chip" data-go="'+x[0]+'">'+x[1]+'</button>').join("");
+let wb="";
+wb+='<div class="card anchor" id="w401"><h2><span class="dot"></span>排水板作業<span class="tail">累計 '+nf(PB_TOT)+' 根 · 日報至 '+TAIL.pb+'</span></h2>'
+ +'<div class="desc">各分區完成根數（根），分判：亞明、萬為。</div>'
+ +'<div class="grid g2"><div><div class="desc" style="margin:2px 0 0">分區累計構成（根）</div><div id="dw401"></div></div>'
+ +'<div><div class="desc" style="margin:2px 0 0">階段完成量（根）</div><div id="hw401"></div></div></div>'
+ +'<div class="desc" style="margin:16px 0 0">每日完成根數走勢（'+PB_D[0][0]+' ~ '+PB_D[PB_D.length-1][0]+'）</div><div class="cbox" id="bw401"></div>'
+ +tbl([{t:"階段 / 分區",l:1},{t:"完成根數（根）",num:1},{t:"說明",l:1}],
+   [...PB_M.map(r=>[r[0],nf(r[1]),"報表月度 / 階段行"]),
+    ...PB_SUB.map(z=>[z[0],nf(z[1]+z[2]),"亞明 "+nf(z[1])+" · 萬為 "+nf(z[2])]),
+    ["累計",nf(PB_TOT),"分區合計"]],
+   {cap:"月度 / 分區彙總",minW:620,rowClass:r=>r[0]==="累計"?"sum":""})
+ +rawFold("rawPB","表 4-01-01 排水板作業 · 每日明細",RH_PB,RAW_PB,1780,"")
+ +'</div>';
+wb+='<div class="card anchor" id="w4012"><h2><span class="dot"></span>排水板現場驗收<span class="tail">按驗收根數 10% 抽檢</span></h2>'
+ +'<div class="desc">驗收與抽檢根數（根）。</div>'
+ +tbl([{t:"日期",l:1},{t:"驗收根數",num:1},{t:"抽檢根數",num:1},{t:"抽檢率",num:1},{t:"結果",res:1},{t:"復檢狀態",res:1},{t:"備註",l:1}],
+   PB_ACC.map(r=>r[0]==="累計"
+     ?["累計 · "+r[1],nf(r[2]),nf(r[3]),"","","","後續日期仍在等待承建商提交的驗收記錄"]
+     :[r[0]+"（"+r[1]+"）",nf(r[2]),nf(r[3]),(r[2]?Math.round(r[3]/r[2]*100)+"%":"—"),"合格","無需復檢","尚有驗收記錄承建商仍在整理中"]),
+   {minW:820,rowClass:r=>r[0].indexOf("累計")>=0?"sum":""})
+ +rawFold("rawPBA","表 4-01-02 排水板現場驗收 · 明細",RH_AC,RAW_PBA,1200,"")
+ +'</div>';
+wb+='<div class="card anchor" id="w402"><h2><span class="dot"></span>海砂作業<span class="tail">估算累計 '+nf(SS_TOT)+' m³ · 日報至 '+TAIL.ss+'</span></h2>'
+ +'<div class="desc">各分區吹填海砂數量（m³），含 C1／C2 區。</div>'
+ +'<div class="grid g2"><div><div class="desc" style="margin:2px 0 0">累計基準（m³）</div><div id="hw402"></div></div>'
+ +'<div><div class="desc" style="margin:2px 0 0">估算累計分區構成（m³）</div><div id="dw402"></div></div></div>'
+ +'<div class="desc" style="margin:16px 0 0">每日吹填量（'+SS_D[0][0]+' ~ '+SS_D[SS_D.length-1][0]+'，m³）</div><div class="cbox" id="bw402"></div>'
+ +tbl((function(){var Z=["D1","D2","D3a","D3b","D4a","D4b","C1","C2"];return [{t:"基準",l:1}].concat(Z.map(function(z){return {t:z,num:1}})).concat([{t:"合計（m³）",num:1}])})(),
+   SS_BLK.map(r=>[r[0]].concat(r.slice(1).map(v=>v?nf(v):"—")).concat([nf(r.slice(1).reduce((a,b)=>a+(b||0),0))])),{cap:"累計基準彙總",minW:1080,rowClass:(r,i)=>i===SS_BLK.length-1?"sum":""})
+ +rawFold("rawSS","表 4-02 海砂作業 · 每日明細",RH_SS,RAW_SS,1120,"")
+ +'<div class="foot">'+esc(NOTES.w402)+'</div></div>';
+wb+='<div class="card anchor" id="w403"><h2><span class="dot"></span>機制砂作業<span class="tail">估算累計 '+nf(MS_TOT)+' m³ · 日報至 '+TAIL.ms+'</span></h2>'
+ +'<div class="desc">各分區吹填機制砂數量（m³），含 C1／C2 區。</div>'
+ +'<div class="grid g2"><div><div class="desc" style="margin:2px 0 0">累計基準（m³）</div><div id="hw403"></div></div>'
+ +'<div><div class="desc" style="margin:2px 0 0">估算累計分區構成（m³）</div><div id="dw403"></div></div></div>'
+ +'<div class="desc" style="margin:16px 0 0">每日吹填量（'+MS_D[0][0]+' ~ '+MS_D[MS_D.length-1][0]+'，m³）</div><div class="cbox" id="bw403"></div>'
+ +tbl((function(){var Z=["D1","D2","D3a","D3b","D4a","D4b","C1","C2"];return [{t:"基準",l:1}].concat(Z.map(function(z){return {t:z,num:1}})).concat([{t:"合計（m³）",num:1}])})(),
+   MS_BLK.map(r=>[r[0]].concat(r.slice(1).map(v=>v?nf(v):"—")).concat([nf(r.slice(1).reduce((a,b)=>a+(b||0),0))])),{cap:"累計基準彙總",minW:1080,rowClass:(r,i)=>i===MS_BLK.length-1?"sum":""})
+ +rawFold("rawMS","表 4-03 機制砂作業 · 每日明細",RH_SS,RAW_MS,1120,"")
+ +'<div class="foot">'+esc(NOTES.w403)+'</div></div>';
+wb+='<div class="card anchor" id="w404"><h2><span class="dot"></span>水泥攪拌樁作業<span class="tail">總量 '+MP_TOTAL+' 組 · 日報至 '+TAIL.mp+'</span></h2>'
+ +'<div class="desc">完成根數（組），按分判亞明、廣東基礎、中岩分列；本月合計 '+nf(MP_D_TOT)+' 組。</div>'
+ +'<div class="grid g2"><div><div class="desc" style="margin:2px 0 0">月度完成量（組）</div><div class="cbox" id="mw404" style="margin-top:0"></div></div>'
+ +'<div><div class="desc" style="margin:2px 0 0">每日完成（組，9/1 起）</div><div class="cbox" id="bw404" style="margin-top:0"></div></div></div>'
+ +tbl([{t:"日期"},{t:"D3a · 亞明",num:1},{t:"D3a · 廣東基礎",num:1},{t:"D3a · 中岩",num:1},{t:"日合計（組）",num:1}],
+   MP_DET.map(r=>[r[0],r[1],r[2],r[3],nf(num(r[1])+num(r[2])+num(r[3]))]),
+   {cap:"9 月日報",minW:640,rowClass:r=>r[0]===MP_HL?"hl-warn":""})
+ +rawFold("rawMP","表 4-04 水泥攪拌樁作業 · 明細",RH_MP,RAW_MP,1040,"")
+ +'<div class="foot">'+esc(NOTES.w404)+'</div></div>';
+wb+='<div class="card anchor" id="w405"><h2><span class="dot"></span>惰性物料轉運<span class="tail">累計 '+nf(IN_TOT)+' m³ · 日報至 '+TAIL.inert+'</span></h2>'
+ +'<div class="desc">按 10 m³ / 20 m³ 運輸車統計之當天運輸方量（m³）。</div>'
+ +'<div class="cbox" id="bw405"></div>'
+ +tbl([{t:"日期"},{t:"10 m³ 車數",num:1},{t:"20 m³ 車數",num:1},{t:"跨路段皮帶機",num:1},{t:"當天運輸方量（m³）",num:1},{t:"備註",l:1}],
+   IN_D.map(r=>[r[0],r[1],r[2],nf(r[4]),nf(r[3]),(r[5]||"—")]).concat([["累計","","","",nf(IN_TOT),"累計運輸方量"]]),
+   {cap:"惰性物料轉運日報",minW:660,rowClass:r=>r[0].indexOf("累計")>=0?"sum":(r[5]&&r[5]!=="—"?"hl-bad":"")})
+ +rawFold("rawIN","表 4-05 惰性物料轉運 · 明細",RH_IN,RAW_IN,900,"")
+ +'<div class="foot">'+esc(NOTES.w405)+'</div></div>';
+$("#workBody").innerHTML=wb;
+
+donut($("#dw401"),PB_ZONE.map((z,i)=>({l:z[0],v:z[1],c:PAL[i%PAL.length]})),nf(PB_TOT),"根");
+hbars($("#hw401"),PB_M.map((r,i)=>[r[0],r[1],PAL[i%PAL.length]]),{unit:" 根"});
+areaChart($("#bw401"),PB_D,{H:280,unit:" 根",id:"bw401",c1:C.pri});
+hbars($("#hw402"),SS_BLK.map(r=>[r[0].replace(/（.*?）/g,""),r.slice(1).reduce((a,b)=>a+(b||0),0),C.teal]),{unit:" m³"});
+donut($("#dw402"),SS_EST.map((z,i)=>({l:z[0],v:z[1],c:PAL[i%PAL.length]})),nf(SS_TOT),"m³");
+barChart($("#bw402"),SS_D,{H:250,unit:" m³",id:"bw402",c1:C.teal,c2:"#5ec2b8"});
+hbars($("#hw403"),MS_BLK.map(r=>[r[0].replace(/（.*?）/g,""),r.slice(1).reduce((a,b)=>a+(b||0),0),C.cond]),{unit:" m³"});
+donut($("#dw403"),MS_EST.map((z,i)=>({l:z[0],v:z[1],c:PAL[i%PAL.length]})),nf(MS_TOT),"m³");
+barChart($("#bw403"),MS_D,{H:280,unit:" m³",id:"bw403",c1:C.cond,c2:"#a99ae8"});
+barChart($("#mw404"),MP_M,{H:240,W:520,unit:" 組",id:"mw404",c1:C.cond,c2:"#a99ae8"});
+barChart($("#bw404"),MP_D,{H:240,W:520,unit:" 組",id:"bw404",c1:C.pink,c2:"#e58bb4"});
+barChart($("#bw405"),IN_D.map(r=>[r[0],r[3]]),{H:250,unit:" m³",id:"bw405",c1:C.pink,c2:"#e58bb4",colorFn:(d,i)=>(IN_D[i][5]&&IN_D[i][5]!=="—")?C.hold:'url(#gbw405)'});
+
+/* ============================================================ 互動 */
+$$(".tab").forEach(t=>t.addEventListener("click",()=>{
+  $$(".tab").forEach(x=>x.classList.remove("on"));t.classList.add("on");
+  $$(".page").forEach(p=>p.classList.remove("on"));
+  $("#page-"+t.dataset.p).classList.add("on");
+  window.scrollTo({top:0,behavior:"smooth"});
+}));
+document.addEventListener("click",e=>{
+  const c=e.target.closest("[data-go]");if(!c)return;
+  const el=document.getElementById(c.dataset.go);if(!el)return;
+  if(el.classList.contains("acc"))el.classList.add("open");
+  el.scrollIntoView({behavior:"smooth",block:"start"});
+  el.style.transition="box-shadow .4s";
+  el.style.boxShadow="0 0 0 3px rgba(31,111,178,.35)";
+  setTimeout(()=>el.style.boxShadow="",1300);
+});
+function markChips(){
+  $$(".chips").forEach(bar=>{
+    const p=bar.closest(".page");if(!p||!p.classList.contains("on"))return;
+    const ids=[...bar.querySelectorAll("[data-go]")].map(b=>b.dataset.go);
+    let cur=ids[0];
+    ids.forEach(id=>{const el=document.getElementById(id);if(el&&el.getBoundingClientRect().top<200)cur=id;});
+    bar.querySelectorAll("[data-go]").forEach(b=>b.classList.toggle("on",b.dataset.go===cur));
+  });
+}
+window.addEventListener("scroll",markChips,{passive:true});
+$$(".tab").forEach(t=>t.addEventListener("click",()=>setTimeout(markChips,80)));
+markChips();
+</script>
+</body>
+</html>
